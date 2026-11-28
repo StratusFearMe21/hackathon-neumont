@@ -37,7 +37,7 @@ export async function POST(
     canPublish: true,
     canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
     canSubscribe: true,
-    canPublishData: false,
+    canPublishData: true,
   });
 
   return Response.json(

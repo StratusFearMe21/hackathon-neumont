@@ -1,0 +1,168 @@
+:root {
+  color-scheme: light;
+  --ink: #22243e;
+  --muted: #585e78;
+  --accent: #4e40bf;
+  --border: #dce0ef;
+  --canvas-height: 520px;
+  font-family: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  color: var(--ink);
+  background: #f4f5fc;
+}
+
+.demo {
+  width: min(100% - 64px, 1200px);
+  margin-inline: auto;
+  padding-block: 64px;
+}
+
+.intro {
+  margin-block-end: 28px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.06em;
+}
+
+.intro p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 8px 24px rgb(35 42 86 / 5%);
+}
+
+.editor label {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.editor p {
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 14px;
+  resize: vertical;
+  border: 1px solid #cbd0e6;
+  border-radius: 10px;
+  background: #f9f9fe;
+  color: inherit;
+  font: inherit;
+  line-height: 1.6;
+}
+
+.editor button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin-block-start: 14px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  color: white;
+  background: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.editor button:hover:not(:disabled) {
+  background: #4033a6;
+}
+
+.editor button:disabled {
+  opacity: 0.64;
+  cursor: default;
+}
+
+.editor :is(textarea, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.editor p.error {
+  margin: 12px 0 0;
+  color: #a02e46;
+}
+
+.diagram .status {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.diagram figcaption {
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+.diagram .react-flow {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f8f9ff;
+}
+
+.diagram .react-flow__node-default {
+  border-color: #b7b8e6;
+  border-radius: 10px;
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgb(38 34 90 / 9%);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --canvas-height: 460px;
+  }
+
+  .demo {
+    width: min(100% - 28px, 540px);
+    padding-block: 32px;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+}

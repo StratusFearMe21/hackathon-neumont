@@ -22,6 +22,7 @@ const routes = new Map([
   ["/main.js", join(example, "main.js")],
   ["/styles.css", join(example, "styles.css")],
   ["/modules/distilbert.js", join(example, "../dist/index.js")],
+  ["/modules/oop-course-topics.js", join(example, "../dist/oop-course-topics.js")],
   ["/modules/litert.js", core],
   ["/modules/wasm-utils.js", createRequire(core).resolve("@litertjs/wasm-utils")],
   ["/modules/tokenizers.mjs", fileURLToPath(import.meta.resolve("@huggingface/tokenizers"))],

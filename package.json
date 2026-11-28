@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm --filter distilbert --filter visuals run build && next dev",
+    "build": "pnpm --filter distilbert --filter visuals run build && next build",
     "start": "next start",
     "lint": "eslint"
   },
@@ -15,12 +15,14 @@
     "@neon/auth": "^0.8.2",
     "@neon/config": "^1.14.8",
     "@neon/env": "^2.1.11",
+    "distilbert": "workspace:*",
     "livekit-client": "^2.25.0",
     "livekit-server-sdk": "^2.20.1",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "visuals": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20",

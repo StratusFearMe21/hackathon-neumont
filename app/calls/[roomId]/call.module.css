@@ -85,3 +85,112 @@
 .transcriptViewport p {
   margin: 0.4rem 0 0;
 }
+
+.visual {
+  padding: 0.8rem 1.25rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: var(--lk-bg);
+  color: var(--lk-fg);
+}
+
+.visualButton,
+.visualDialog button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.visualButton:disabled,
+.visualDialog button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.visualButton kbd {
+  margin-inline-start: 0.35rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.25rem;
+}
+
+.visualStatus {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+.sharedGraph {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #1c1d22;
+}
+
+.visualDialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.75rem;
+  background: var(--lk-bg, #161616);
+  color: var(--lk-fg, #fff);
+}
+
+.visualDialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.visualDialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.visualDialogHeader h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.phraseList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 12rem;
+  padding: 0.25rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.phraseList button[aria-pressed="true"],
+.visualDialog .generateButton {
+  border-color: var(--lk-accent-bg, #065bbd);
+  background: var(--lk-accent-bg, #065bbd);
+  color: var(--lk-accent-fg, #fff);
+}
+
+.phraseForm {
+  margin: 1rem 0;
+}
+
+.phraseForm div {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.phraseForm input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

@@ -1,0 +1,44 @@
+{
+  "name": "visuals",
+  "version": "1.0.0",
+  "description": "Generate interactive teaching diagrams from keywords with Qwen and React Flow",
+  "license": "ISC",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "browser": null,
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/diagram.d.ts",
+      "import": "./dist/diagram.js"
+    },
+    "./style.css": "./style.css"
+  },
+  "files": ["dist", "style.css"],
+  "scripts": {
+    "build": "tsc",
+    "example": "pnpm run build && next dev example --hostname 127.0.0.1 --port 4174",
+    "prepack": "pnpm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@cerebras/cerebras_cloud_sdk": "^1.91.0",
+    "@xyflow/react": "^13.0.3"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}

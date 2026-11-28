@@ -11,7 +11,7 @@ uv run --python 3.12 export_litert.py
 pnpm example
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173), paste a paragraph or try the sample, and select **Extract keywords**. The first extraction loads the model from disk. The demo also recognizes common programming terms such as `for loops` through a small vocabulary. Set `DISTILBERT_MODEL_DIR` if your export is in a different directory.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173), paste a paragraph or try the sample, and select **Extract keywords**. The first extraction loads the model from disk. The demo recognizes the OOP course topics and common programming terms such as `for loops`. Set `DISTILBERT_MODEL_DIR` if your export is in a different directory.
 
 ## Build and serve the assets
 
@@ -58,5 +58,15 @@ Use `knownPhrases` to include domain terms the model may miss. It matches whole 
 ```ts
 const phrases = await model.extractKeyphrases(text, {
   knownPhrases: ["for loop", "for loops", "while loop", "while loops"],
+});
+```
+
+Pass `KNOWN_PHRASES` to use the demo's complete fallback vocabulary, including the syllabus and terms such as `for loops`. An entry with a `label` and `aliases` returns its syllabus name for a matching alias. For example, “I don't understand MVC or 2D arrays” returns `Model View Controller (MVC) design pattern` and `Multi-Dimensional Arrays`. The syllabus vocabulary is also exported as `OOP_COURSE_TOPICS`.
+
+```ts
+import { KNOWN_PHRASES } from "distilbert";
+
+const phrases = await model.extractKeyphrases(studentQuestion, {
+  knownPhrases: KNOWN_PHRASES,
 });
 ```

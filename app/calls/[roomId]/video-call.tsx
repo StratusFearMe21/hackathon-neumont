@@ -12,6 +12,8 @@ import {
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
 import { CallTranscript } from "./call-transcript";
+import { CallVisual } from "./call-visual";
+import { useSharedTranscript } from "./use-shared-transcript";
 import styles from "./call.module.css";
 
 type ConnectionDetails = { serverUrl: string; token: string };
@@ -75,6 +77,7 @@ export function VideoCall({ roomId }: { roomId: string }) {
           }}
         >
           <CallMedia
+            roomId={roomId}
             onDeviceError={() => {
               setError("Could not open your camera or microphone. Check your device permissions.");
             }}
@@ -85,8 +88,9 @@ export function VideoCall({ roomId }: { roomId: string }) {
   );
 }
 
-function CallMedia({ onDeviceError }: { onDeviceError: () => void }) {
+function CallMedia({ roomId, onDeviceError }: { roomId: string; onDeviceError: () => void }) {
   const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }]);
+  const { lines, completeLine } = useSharedTranscript();
 
   return (
     <>
@@ -99,7 +103,8 @@ function CallMedia({ onDeviceError }: { onDeviceError: () => void }) {
         controls={{ screenShare: false, chat: false, settings: false }}
         onDeviceError={onDeviceError}
       />
-      <CallTranscript />
+      <CallVisual roomId={roomId} lines={lines} />
+      <CallTranscript lines={lines} onLineCompleted={completeLine} />
     </>
   );
 }

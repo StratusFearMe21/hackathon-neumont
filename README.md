@@ -31,6 +31,26 @@ For Vercel, also set the three LiveKit variables alongside the required Neon
 variables in the project environment and add the deployed HTTPS app origin to
 Neon Auth's trusted domains before testing the call on two devices.
 
+### Shared call visuals
+
+Participants share completed transcript lines with everyone connected to the call.
+Press **V** or select **Create visual** to extract keyphrases from the recent
+conversation in your browser. Select the suggested phrases to include or add your
+own, then select **Generate visual**. The result appears in the call for everyone
+in the room, including participants who join after it is generated.
+
+Set `CEREBRAS_API_KEY` in the server environment. For local development, export
+the DistilBERT model to the default directory used by the app:
+
+```bash
+uv run --python 3.12 packages/distilbert/export_litert.py --output-dir packages/distilbert/litert-model
+```
+
+For deployments, host the exported model and its three JSON files on a static
+asset host and set `NEXT_PUBLIC_DISTILBERT_MODEL_URL` to that directory URL before
+building. If it uses a different origin, allow the app origin via CORS. See the
+[DistilBERT package README](packages/distilbert/README.md) for the model files.
+
 ## Getting Started
 
 First, run the development server:

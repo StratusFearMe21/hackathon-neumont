@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalParticipant } from "@livekit/components-react";
 import type { SttWorkerHost, TranscriptEvent, TranscriptLine } from "@moonshine-ai/moonshine-wasm";
+import type { CallTranscriptLine } from "./use-shared-transcript";
 import styles from "./call.module.css";
 
 const MODEL_ID = "local-microphone";
 
-export function CallTranscript() {
+export function CallTranscript({
+  lines,
+  onLineCompleted,
+}: {
+  lines: CallTranscriptLine[];
+  onLineCompleted: (text: string) => void;
+}) {
   const { isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
   const track = isMicrophoneEnabled ? microphoneTrack?.audioTrack?.mediaStreamTrack : undefined;
   const [worker, setWorker] = useState<SttWorkerHost | null>();
   const [failedTrack, setFailedTrack] = useState<MediaStreamTrack>();
-  const [lines, setLines] = useState<TranscriptLine[]>([]);
   const [draft, setDraft] = useState<{ streamId: string; line: TranscriptLine }>();
   const viewport = useRef<HTMLDivElement>(null);
   const followTranscript = useRef(true);
@@ -118,7 +124,7 @@ export function CallTranscript() {
             setDraft((current) =>
               current?.streamId === streamId && current.line.id === line.id ? undefined : current,
             );
-            if (line.text.trim()) setLines((current) => [...current, line]);
+            onLineCompleted(line.text);
           },
           onError: ({ error }) => fail(error),
         });
@@ -147,7 +153,7 @@ export function CallTranscript() {
 
     void startCapture();
     return stopCapture;
-  }, [track, worker]);
+  }, [track, worker, onLineCompleted]);
 
   useEffect(() => {
     if (followTranscript.current && viewport.current) {
@@ -155,11 +161,11 @@ export function CallTranscript() {
     }
   }, [lines, draft]);
 
-  let status = "Listening to your microphone…";
+  let status = "Listening to your microphone. Completed lines are shared with the call.";
   if (worker === null) {
-    status = "Live transcription is unavailable. Rejoin the call to try again.";
+    status = "Microphone transcription is unavailable. Rejoin the call to try again.";
   } else if (!worker) {
-    status = "Loading the transcription model…";
+    status = "Loading transcription for your microphone…";
   } else if (!track) {
     status = "Unmute your microphone to start transcribing.";
   } else if (failedTrack === track) {
@@ -179,7 +185,9 @@ export function CallTranscript() {
         }}
       >
         <div role="log" aria-label="Completed transcript lines">
-          {lines.map((line) => <p key={line.id}>{line.text}</p>)}
+          {lines.map((line) => (
+            <p key={line.id}><strong>{line.speaker}</strong> {line.text}</p>
+          ))}
         </div>
         {draft?.line.text && <p className={styles.transcriptDraft}>{draft.line.text}</p>}
       </div>

@@ -9,6 +9,8 @@ import {
 
 const MODEL_FILENAME = "keyphrase-extraction-distilbert-inspec.tflite";
 
+export { KNOWN_PHRASES, OOP_COURSE_TOPICS } from "./oop-course-topics.js";
+
 export interface DistilBertOptions {
   /** Directory containing the Python export's model and JSON files. */
   modelBaseUrl: string | URL;
@@ -25,12 +27,36 @@ export interface DistilBertInput {
 
 export interface KeyphraseExtractionOptions {
   /** Include these terms when they occur as whole words in the input. */
-  knownPhrases?: readonly string[];
+  knownPhrases?: readonly (string | KeyphraseVocabularyEntry)[];
+}
+
+export interface KeyphraseVocabularyEntry {
+  /** Topic name returned when the name itself or any of its aliases matches. */
+  label: string;
+  aliases?: readonly string[];
 }
 
 export type KeyphraseLabel = "B-KEY" | "I-KEY" | "O";
 
-type TokenSpan = { start: number; end: number };
+type TokenSpan = { start: number; end: number; label?: string };
+
+function byLocation(left: TokenSpan, right: TokenSpan): number {
+  return left.start - right.start || right.end - left.end;
+}
+
+function selectNamedSpans(matches: TokenSpan[]): TokenSpan[] {
+  const selected: TokenSpan[] = [];
+  for (const span of matches.filter(({ label }) => label !== undefined).sort(byLocation)) {
+    const previous = selected.at(-1);
+    // An explicit shared alias can name two topics, such as abstract and concrete classes.
+    if (
+      previous && span.start < previous.end &&
+      (span.start !== previous.start || span.end !== previous.end)
+    ) continue;
+    selected.push(span);
+  }
+  return selected;
+}
 
 function directoryUrl(path: string | URL): URL {
   const url = new URL(path, globalThis.location?.href);
@@ -197,7 +223,9 @@ export class DistilBert {
     if (end === 0) return [];
 
     const logits = await this.predict(this.prepareInput(ids));
-    const spans = this.matchKnownPhrases(tokens, end, knownPhrases);
+    const matches = this.matchKnownPhrases(tokens, end, knownPhrases);
+    const namedSpans = selectNamedSpans(matches);
+    const spans = matches.filter(({ label }) => label === undefined);
     let phraseStart: number | undefined;
 
     for (let index = 0; index < end; index++) {
@@ -217,14 +245,16 @@ export class DistilBert {
     }
     if (phraseStart !== undefined) spans.push({ start: phraseStart, end });
 
-    spans.sort((left, right) => left.start - right.start || right.end - left.end);
+    const ordered = namedSpans.concat(spans.filter((span) =>
+      !namedSpans.some((named) => span.start < named.end && named.start < span.end),
+    )).sort(byLocation);
 
     const phrases = new Set<string>();
     let coveredEnd = 0;
-    for (const span of spans) {
+    for (const span of ordered) {
       // A longer keyphrase already includes this occurrence.
-      if (span.end <= coveredEnd) continue;
-      const phrase = this.tokenizer.decode(ids.slice(span.start, span.end)).trim();
+      if (span.label === undefined && span.end <= coveredEnd) continue;
+      const phrase = span.label ?? this.tokenizer.decode(ids.slice(span.start, span.end)).trim();
       if (!phrase) continue;
       phrases.add(phrase);
       coveredEnd = span.end;
@@ -235,18 +265,25 @@ export class DistilBert {
   private matchKnownPhrases(
     tokens: string[],
     limit: number,
-    knownPhrases: readonly string[],
+    knownPhrases: readonly (string | KeyphraseVocabularyEntry)[],
   ): TokenSpan[] {
     const matches: TokenSpan[] = [];
     for (const knownPhrase of knownPhrases) {
-      const phrase = this.tokenizer.encode(knownPhrase, { add_special_tokens: false }).tokens;
-      if (phrase.length === 0 || phrase.includes("[UNK]")) continue;
+      const label = typeof knownPhrase === "string" ? undefined : knownPhrase.label;
+      const variants = typeof knownPhrase === "string"
+        ? [knownPhrase]
+        : [knownPhrase.label, ...(knownPhrase.aliases ?? [])];
 
-      for (let start = 0; start + phrase.length <= limit; start++) {
-        const end = start + phrase.length;
-        if (tokens[start].startsWith("##") || tokens[end]?.startsWith("##")) continue;
-        if (phrase.every((token, offset) => token === tokens[start + offset])) {
-          matches.push({ start, end });
+      for (const variant of variants) {
+        const phrase = this.tokenizer.encode(variant, { add_special_tokens: false }).tokens;
+        if (phrase.length === 0 || phrase.includes("[UNK]")) continue;
+
+        for (let start = 0; start + phrase.length <= limit; start++) {
+          const end = start + phrase.length;
+          if (tokens[start].startsWith("##") || tokens[end]?.startsWith("##")) continue;
+          if (phrase.every((token, offset) => token === tokens[start + offset])) {
+            matches.push({ start, end, label });
+          }
         }
       }
     }

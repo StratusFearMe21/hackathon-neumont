@@ -1,4 +1,5 @@
 allowBuilds:
+  pnpm: set this to true or false
   sharp: false
   unrs-resolver: false
 packages:

@@ -1,10 +1,7 @@
-import { DistilBert } from "distilbert";
+import { DistilBert, KNOWN_PHRASES } from "distilbert";
 
-const SAMPLE = "Graph neural networks improve molecular property prediction in drug discovery. " +
-  "They learn from the structure of molecules to estimate properties such as solubility and toxicity.";
-const PROGRAMMING_PHRASES = [
-  "for loop", "for loops", "while loop", "while loops", "switch statement", "switch statements",
-];
+const SAMPLE = "I'm having trouble with MVC and polymorphic ArrayLists. " +
+  "I also don't understand when to use a 2D array.";
 
 const form = document.querySelector("#extract-form");
 const paragraph = document.querySelector("#paragraph");
@@ -50,7 +47,7 @@ form.addEventListener("submit", async (event) => {
     status.textContent = "Extracting keywords…";
     // Let the browser paint the status before CPU inference starts.
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const phrases = await model.extractKeyphrases(text, { knownPhrases: PROGRAMMING_PHRASES });
+    const phrases = await model.extractKeyphrases(text, { knownPhrases: KNOWN_PHRASES });
 
     for (const phrase of phrases) {
       const item = document.createElement("li");

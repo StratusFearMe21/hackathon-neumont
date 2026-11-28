@@ -20,10 +20,19 @@ const nextConfig: NextConfig = {
         source: "/moonshine/:asset",
         headers: [{ key: "Cross-Origin-Embedder-Policy", value: "require-corp" }],
       },
+      {
+        // Next emits the keyphrase worker bootstrap alongside its JavaScript chunks.
+        source: "/_next/static/chunks/:asset*",
+        headers: [{ key: "Cross-Origin-Embedder-Policy", value: "require-corp" }],
+      },
     ];
   },
   outputFileTracingIncludes: {
     "/moonshine/*": ["./node_modules/@moonshine-ai/moonshine-wasm/dist/*"],
+    "/keyphrases/**/*": ["./packages/distilbert/node_modules/@litertjs/core/wasm/*"],
+  },
+  outputFileTracingExcludes: {
+    "/keyphrases/**/*": ["./packages/distilbert/litert-model/**"],
   },
 };
 

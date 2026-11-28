@@ -6,6 +6,7 @@ import { isCallId } from "@/lib/calls";
 import { VideoCall } from "./video-call";
 import styles from "./call.module.css";
 import "@livekit/components-styles";
+import "visuals/style.css";
 
 export const metadata = {
   title: "Video call | Hackathon",

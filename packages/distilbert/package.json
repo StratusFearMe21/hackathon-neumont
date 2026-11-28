@@ -15,7 +15,8 @@
   "scripts": {
     "build": "tsc",
     "example": "pnpm run build && node example/serve.mjs",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build",
+    "test": "tsc && node --test"
   },
   "license": "ISC",
   "dependencies": {
