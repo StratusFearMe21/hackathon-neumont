@@ -11,6 +11,7 @@ import {
 } from "@/lib/call-visuals";
 import type { KeyphraseRequest, KeyphraseResult } from "./keyphrase-worker";
 import type { CallTranscriptLine } from "./use-shared-transcript";
+import { useSharedVisualViewport } from "./use-shared-visual-viewport";
 import styles from "./call.module.css";
 
 const ConceptDiagram = dynamic(() => import("visuals/react").then((module) => module.ConceptDiagram), {
@@ -26,16 +27,25 @@ function normalize(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
 
-function readVisual(metadata?: string): DiagramGraph | undefined {
+function readVisual(metadata?: string): { graph: DiagramGraph; id?: string; graphKey: string } | undefined {
   if (!metadata) return;
   try {
-    const { visual } = JSON.parse(metadata);
+    const { visual, visualId } = JSON.parse(metadata);
     if (typeof visual?.title === "string" && Array.isArray(visual.nodes) && Array.isArray(visual.edges)) {
-      return visual;
+      const id = typeof visualId === "string" && visualId ? visualId : undefined;
+      return { graph: visual, id, graphKey: id ?? JSON.stringify(visual) };
     }
   } catch {
     // Rooms may have metadata from another LiveKit integration.
   }
+}
+
+function SharedVisual({ graph, id, graphKey }: NonNullable<ReturnType<typeof readVisual>>) {
+  const viewportProps = useSharedVisualViewport(id, graphKey);
+
+  return <div className={styles.sharedGraph}>
+    <ConceptDiagram graph={graph} height="clamp(18rem, 52vh, 30rem)" {...viewportProps} />
+  </div>;
 }
 
 function GenerationNotice({ deadline, name }: { deadline: number; name: string }) {
@@ -53,7 +63,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
   const connected = useConnectionState() === ConnectionState.Connected;
   const participants = useRemoteParticipants({ updateOnlyOn: participantEvents });
   const { metadata } = useRoomInfo();
-  const graph = useMemo(() => readVisual(metadata), [metadata]);
+  const sharedVisual = useMemo(() => readVisual(metadata), [metadata]);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const worker = useRef<Worker | null>(null);
@@ -225,9 +235,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
           name={participant.name || "A participant"}
         />;
       })}
-      {graph && <div className={styles.sharedGraph}>
-        <ConceptDiagram graph={graph} height="clamp(18rem, 52vh, 30rem)" />
-      </div>}
+      {sharedVisual && <SharedVisual key={sharedVisual.graphKey} {...sharedVisual} />}
 
       <dialog
         className={styles.visualDialog}

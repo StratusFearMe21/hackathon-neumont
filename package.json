@@ -23,7 +23,8 @@
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "visuals": "workspace:*"
+    "visuals": "workspace:*",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@types/node": "^20",

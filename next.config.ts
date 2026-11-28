@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // Keep the worker bootstrap on the chunk path that carries its required COEP header.
+  supportsImmutableAssets: false,
   cacheComponents: true,
   partialPrefetching: true,
   headers() {

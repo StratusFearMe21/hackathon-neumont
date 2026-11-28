@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { ParticipantInfo_State, RoomServiceClient, ServerError } from "livekit-server-sdk";
 import { generateDiagramData } from "visuals";
 import { auth } from "@/lib/auth/server";
@@ -162,7 +162,7 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/calls
       return Response.json({ error: "This visual option is unavailable. Go back and generate new options." }, { status: 403 });
     }
 
-    await rooms.updateRoomMetadata(room, JSON.stringify({ visual: graph }));
+    await rooms.updateRoomMetadata(room, JSON.stringify({ visual: graph, visualId: randomUUID() }));
     return new Response(null, { status: 204 });
   } catch (error) {
     if (isMissingParticipant(error)) return joinCallResponse();
