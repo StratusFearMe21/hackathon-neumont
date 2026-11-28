@@ -11,6 +11,7 @@ import {
   useTracks,
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
+import { CallIde } from "./call-ide";
 import { CallTranscript } from "./call-transcript";
 import { CallVisual } from "./call-visual";
 import { useSharedTranscript } from "./use-shared-transcript";
@@ -103,6 +104,7 @@ function CallMedia({ roomId, onDeviceError }: { roomId: string; onDeviceError: (
         controls={{ screenShare: false, chat: false, settings: false }}
         onDeviceError={onDeviceError}
       />
+      <CallIde />
       <CallVisual roomId={roomId} lines={lines} />
       <CallTranscript lines={lines} onLineCompleted={completeLine} />
     </>

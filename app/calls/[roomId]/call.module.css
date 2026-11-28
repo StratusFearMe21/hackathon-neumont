@@ -86,11 +86,33 @@
   margin: 0.4rem 0 0;
 }
 
-.visual {
+.visual,
+.ide {
   padding: 0.8rem 1.25rem;
   border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   background: var(--lk-bg);
   color: var(--lk-fg);
+}
+
+.ideControls,
+.ideLanguage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ideLanguage select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.375rem;
+  background: var(--lk-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.ideControls + div:not([hidden]) {
+  margin-top: 0.75rem;
 }
 
 .visualButton,

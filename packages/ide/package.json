@@ -1,0 +1,20 @@
+{
+  "name": "ide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/use-shared-ide.ts",
+    "./editor": "./src/editor.tsx"
+  },
+  "dependencies": {
+    "monaco-editor": "^0.55.1",
+    "y-monaco": "^0.1.6",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "peerDependencies": {
+    "livekit-client": "^2.25.0",
+    "react": ">=19"
+  }
+}

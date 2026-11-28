@@ -17,6 +17,7 @@
     "@neon/config": "^1.14.8",
     "@neon/env": "^2.1.11",
     "distilbert": "workspace:*",
+    "ide": "workspace:*",
     "livekit-client": "^2.25.0",
     "livekit-server-sdk": "^2.20.1",
     "next": "16.4.6",

@@ -1,0 +1,39 @@
+.surface {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.5rem;
+  background: #1e1e1e;
+}
+
+.host {
+  height: clamp(18rem, 52vh, 35rem);
+}
+
+.surface :global(.yRemoteSelection) {
+  background: color-mix(in srgb, var(--ide-cursor-color, #79d6ff) 32%, transparent);
+}
+
+.surface :global(.yRemoteSelectionHead) {
+  position: relative;
+  border-left: 2px solid var(--ide-cursor-color, #79d6ff);
+  margin-left: -1px;
+  margin-right: -1px;
+  pointer-events: none;
+}
+
+.surface :global(.yRemoteSelectionHead)::after {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: -2px;
+  max-width: 10rem;
+  overflow: hidden;
+  padding: 0 0.25rem;
+  border-radius: 0 0.2rem 0.2rem 0.2rem;
+  background: var(--ide-cursor-color, #79d6ff);
+  color: #171717;
+  font: 600 0.7rem/1.15 system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  content: var(--ide-cursor-name, "Participant");
+}
