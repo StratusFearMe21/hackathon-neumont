@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth/server";
@@ -33,6 +34,7 @@ async function Account() {
         Signed in as <strong>{session.user.email}</strong>
       </p>
       <PostgresStatus />
+      <Link href="/dashboard">Open dashboards</Link>
       <StartCallButton />
       <SignOutButton />
     </div>

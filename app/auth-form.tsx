@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
+import { isAuthApiError } from "@neon/auth/next";
 import { authClient } from "@/lib/auth/client";
 import { isCallId } from "@/lib/calls";
 
@@ -40,8 +41,10 @@ export function AuthForm() {
       } else {
         window.location.replace(destination);
       }
-    } catch {
-      setError("Unable to reach Neon Auth. Try again.");
+    } catch (error) {
+      // The auth client throws on any non-2xx response, so surface its message
+      // (wrong password, untrusted origin, server error) when it has one.
+      setError(isAuthApiError(error) ? error.message : "Unable to reach Neon Auth. Try again.");
     } finally {
       setPending(false);
     }
