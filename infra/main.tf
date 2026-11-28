@@ -53,11 +53,10 @@ resource "cloudflare_workers_script" "sync" {
   ]
 
   # SQLite-backed DOs are the only kind on the Workers Free plan.
-  # v1 (new_sqlite_classes = ["TldrawDurableObject"]) is already applied to the deployed Worker,
-  # and uploads must send its current tag as old_tag. Add class changes under a new new_tag.
+  # Add a new tag here (with old_tag = "v1") if the class is ever renamed or removed.
   migrations = {
-    old_tag = "v1"
-    new_tag = "v1"
+    new_tag            = "v1"
+    new_sqlite_classes = ["TldrawDurableObject"]
   }
 
   observability = {
