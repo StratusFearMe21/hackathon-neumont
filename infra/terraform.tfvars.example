@@ -1,0 +1,12 @@
+project_name = "coachroom"
+
+cloudflare_api_token  = ""
+cloudflare_account_id = ""
+workers_dev_subdomain = ""
+
+# Add your Vercel production URL once it exists:
+allowed_origins = ["http://localhost:3000", "https://coachroom.vercel.app"]
+
+# Optional custom domain (must be a zone on this Cloudflare account):
+# sync_domain        = "sync.example.com"
+# cloudflare_zone_id = ""
