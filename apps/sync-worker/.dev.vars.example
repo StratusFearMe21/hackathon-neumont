@@ -1,0 +1,1 @@
+ROOM_TOKEN_SECRET="copy from: terraform -chdir=../../infra output -raw room_token_secret"
