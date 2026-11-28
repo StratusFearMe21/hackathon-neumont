@@ -13,19 +13,18 @@ pnpm example
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173), paste a paragraph or try the sample, and select **Extract keywords**. The first extraction loads the model from disk. The demo recognizes the OOP course topics and common programming terms such as `for loops`. Set `DISTILBERT_MODEL_DIR` if your export is in a different directory.
 
-## Build and serve the assets
+## Include the model in a Vercel build
 
-From the workspace root, generate the model and build the package. This example uses the Next.js app's `public` directory.
+The package archive includes the exported `.tflite` model, `config.json`, `tokenizer.json`, and `tokenizer_config.json`. To create the archive, run these commands from `packages/distilbert`.
 
 ```bash
-pnpm install
-pnpm --filter distilbert build
-uv run --python 3.12 packages/distilbert/export_litert.py --output-dir public/models/keyphrases
-mkdir -p public/litert-wasm
-cp -R packages/distilbert/node_modules/@litertjs/core/wasm/. public/litert-wasm/
+uv run --python 3.12 export_litert.py
+pnpm pack
 ```
 
-Add `distilbert` as a dependency of the consuming workspace package with `"distilbert": "workspace:*"`. The model is about 266 MB. Serve the exported `.tflite`, `config.json`, `tokenizer.json`, and `tokenizer_config.json` together. Keep the WASM assets from the same `@litertjs/core` version as the runtime.
+In a Next.js app that installs the packed dependency, stage the assets before `next build`. For example, set the app's `build` script to `distilbert-assets && next build`. This copies the model and tokenizer to `public/keyphrases/model/` and the installed LiteRT.js runtime assets to `public/keyphrases/wasm/`. Vercel serves these files as static assets. The browser fetches the roughly 266 MB model when `DistilBert.load()` runs.
+
+For a `workspace:*` dependency, run `node packages/distilbert/scripts/stage-assets.mjs --export-if-missing` from the app root before building. The flag uses the Python exporter if the workspace has no model export. Allow access to the Python dependencies and the Hugging Face checkpoint during that build.
 
 ## Inference
 
@@ -34,10 +33,7 @@ Call `DistilBert.load` from browser code, such as an event handler or effect in 
 ```ts
 import { DistilBert } from "distilbert";
 
-const model = await DistilBert.load({
-  modelBaseUrl: "/models/keyphrases/",
-  wasmBaseUrl: "/litert-wasm/",
-});
+const model = await DistilBert.load();
 
 try {
   const text = "Graph neural networks improve molecular property prediction.";
@@ -50,6 +46,8 @@ try {
   await model.dispose();
 }
 ```
+
+Pass `modelBaseUrl` or `wasmBaseUrl` to use a different asset directory.
 
 `extractKeyphrases` returns unique phrases in order of first occurrence, using the tokenizer's normalized text. `tokenize` pads or truncates to the exported model's fixed `sequenceLength`, including `[CLS]` and `[SEP]`. `predict` accepts two `Int32Array` inputs of that length and returns flat float32 logits in token-major order. The logit for a token and class is at `tokenIndex * model.labels.length + classIndex`.
 

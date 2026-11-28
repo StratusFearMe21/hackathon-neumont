@@ -1,5 +1,6 @@
 import type { Node, NodeProps } from "@xyflow/react";
 import type { DiagramGraph, TeachingVisual } from "./graph.js";
+import { Illustration } from "./illustration.js";
 
 export type TeachingAid = Exclude<TeachingVisual, { kind: "concept_map" }>;
 
@@ -9,6 +10,8 @@ export type TeachingAidNode = Node<{
 }, "teachingAid">;
 
 export function TeachingAidPanel({ data: { visual, concepts } }: NodeProps<TeachingAidNode>) {
+  if (visual.kind === "illustration") return <Illustration panels={visual.panels} />;
+
   if (visual.kind === "comparison") {
     return (
       <div className="visuals-aid">
@@ -42,16 +45,25 @@ export function TeachingAidPanel({ data: { visual, concepts } }: NodeProps<Teach
           <li key={index} className="visuals-example-step">
             <strong>{step.label}</strong>
             <ul className="visuals-example-cells" aria-label={`${step.label} values`}>
-              {step.cells.map((cell, cellIndex) => (
-                <li key={cellIndex}>
-                  {step.highlight.includes(cellIndex) ? <mark>{cell}</mark> : cell}
-                </li>
-              ))}
+              {step.cells.map((cell, cellIndex) => {
+                const highlighted = step.highlight.includes(cellIndex);
+                const muted = !highlighted && step.muted?.includes(cellIndex);
+                return (
+                  <li key={cellIndex} data-muted={muted || undefined} aria-label={muted ? `${cell}, set aside` : undefined}>
+                    {highlighted ? <mark>{cell}</mark> : cell}
+                  </li>
+                );
+              })}
             </ul>
-            <p>{step.explanation}</p>
           </li>
         ))}
       </ol>
+      <details className="visuals-example-notes nodrag nopan">
+        <summary>Step explanations</summary>
+        <ol>
+          {visual.steps.map((step, index) => <li key={index}>{step.explanation}</li>)}
+        </ol>
+      </details>
     </div>
   );
 }

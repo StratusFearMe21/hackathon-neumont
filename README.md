@@ -57,8 +57,9 @@ Neon Auth's trusted domains before testing the call on two devices.
 Participants share completed transcript lines with everyone connected to the call.
 Press **V** or select **Create visual** to extract keyphrases from the recent
 conversation in your browser. Select the suggested phrases to include or add your
-own, then select **Generate visual**. The result appears in the call for everyone
-in the room, including participants who join after it is generated.
+own, then select **Generate visual**. Preview the concept map, illustration, and
+worked example. Select **Share this visual** to send your pick to everyone in the
+room, including participants who join after it is shared.
 
 Set `CEREBRAS_API_KEY` in the server environment. For local development, export
 the DistilBERT model to the default directory used by the app:
@@ -67,10 +68,11 @@ the DistilBERT model to the default directory used by the app:
 uv run --python 3.12 packages/distilbert/export_litert.py --output-dir packages/distilbert/litert-model
 ```
 
-For deployments, host the exported model and its three JSON files on a static
-asset host and set `NEXT_PUBLIC_DISTILBERT_MODEL_URL` to that directory URL before
-building. If it uses a different origin, allow the app origin via CORS. See the
-[DistilBERT package README](packages/distilbert/README.md) for the model files.
+The production build exports the model if needed and stages it as static assets
+for Vercel. To use an existing hosted export, set `NEXT_PUBLIC_DISTILBERT_MODEL_URL`
+to its directory URL before building. If it uses a different origin, allow the
+app origin via CORS. See the [DistilBERT package README](packages/distilbert/README.md)
+for the model files.
 
 ## Getting Started
 

@@ -1,6 +1,6 @@
 # Visuals
 
-`visuals` turns keywords into an interactive teaching aid using `qwen-3.8-27b` on Cerebras. Qwen chooses a worked example with highlighted snapshots, a side-by-side comparison, or a concept map. The package renders each format on a pannable, zoomable React Flow canvas.
+`visuals` turns keywords into an interactive teaching aid using `qwen-3.8-27b` on Cerebras. Qwen chooses an illustration made of shapes and short labels, a worked example with highlighted snapshots, a side-by-side comparison, or a concept map. Illustrations use size, color, and placement to show the idea. Worked examples keep supporting explanations in expandable notes. React Flow provides pan and zoom.
 
 ## Run the example
 

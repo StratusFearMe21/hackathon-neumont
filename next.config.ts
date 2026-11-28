@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -36,4 +38,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD && !process.env.NEXT_PUBLIC_DISTILBERT_MODEL_URL) {
+    execFileSync(process.execPath, [
+      "packages/distilbert/scripts/stage-assets.mjs",
+      "--export-if-missing",
+    ], { stdio: "inherit" });
+  }
+  return nextConfig;
+}

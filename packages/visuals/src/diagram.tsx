@@ -14,7 +14,7 @@ export interface ConceptDiagramProps {
 
 const NODE_WIDTH = 220;
 const COLUMN_GAP = 60;
-const ROW_SPACING = 205;
+const ROW_SPACING = 128;
 const nodeTypes = { teachingAid: TeachingAidPanel } satisfies NodeTypes;
 
 function layoutNodes(concepts: DiagramGraph["nodes"]): Node[] {
@@ -36,10 +36,7 @@ function layoutNodes(concepts: DiagramGraph["nodes"]): Node[] {
       targetPosition: Position.Top,
       ariaLabel: `${concept.label}. ${concept.description}`,
       data: {
-        label: <>
-          <strong>{concept.label}</strong>
-          <div style={{ marginTop: 4 }}>{concept.description}</div>
-        </>,
+        label: <strong title={concept.description}>{concept.label}</strong>,
       },
       style: {
         width: NODE_WIDTH,

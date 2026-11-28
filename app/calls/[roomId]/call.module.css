@@ -94,7 +94,7 @@
 }
 
 .visualButton,
-.visualDialog button {
+.visualDialog button:where(:not(.sharedGraph button)) {
   padding: 0.45rem 0.75rem;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 0.375rem;
@@ -105,7 +105,7 @@
 }
 
 .visualButton:disabled,
-.visualDialog button:disabled {
+.visualDialog button:disabled:where(:not(.sharedGraph button)) {
   opacity: 0.55;
   cursor: default;
 }
@@ -168,10 +168,38 @@
 }
 
 .phraseList button[aria-pressed="true"],
+.visualOptions button[aria-pressed="true"],
 .visualDialog .generateButton {
   border-color: var(--lk-accent-bg, #065bbd);
   background: var(--lk-accent-bg, #065bbd);
   color: var(--lk-accent-fg, #fff);
+}
+
+.visualOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.visualOptions button {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.visualOptions span {
+  font-size: 0.875rem;
+}
+
+.previewActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
 }
 
 .phraseForm {

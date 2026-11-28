@@ -3,56 +3,43 @@
 import { useState, type FormEvent } from "react";
 import { ConceptDiagram, type DiagramGraph } from "visuals/react";
 
-const EXAMPLE_KEYWORDS = "sorted arrays\nbinary search\ntime complexity";
+const EXAMPLE_KEYWORDS = "equivalent fractions\none half\ntwo quarters";
 const EXAMPLE_DIAGRAM: DiagramGraph = {
-  title: "How binary search works",
+  title: "Why ½ equals ²⁄₄",
   nodes: [
     {
-      id: "sorted-array",
-      label: "Sorted array",
-      description: "Values are ordered, so you can tell which half could contain your target.",
+      id: "half",
+      label: "One half",
+      description: "One of two equal parts.",
       level: 0,
     },
     {
-      id: "binary-search",
-      label: "Binary search",
-      description: "Compare the target with the middle value, then continue in the half that could contain it.",
-      level: 1,
-    },
-    {
-      id: "complexity",
-      label: "Logarithmic time",
-      description: "Doubling the array size adds at most one comparison because each step halves the search space.",
-      level: 2,
+      id: "quarters",
+      label: "Two quarters",
+      description: "Two of four equal parts.",
+      level: 0,
     },
   ],
   edges: [
-    { source: "sorted-array", target: "binary-search", label: "enables" },
-    { source: "binary-search", target: "complexity", label: "runs in" },
+    { source: "half", target: "quarters", label: "equals" },
   ],
   visual: {
-    kind: "worked_example",
-    setup: "Find 13 in this sorted array. The highlighted value is the one we compare with 13.",
-    steps: [
-      {
-        label: "Check the middle",
-        cells: ["2", "4", "7", "9", "13", "15", "19"],
-        highlight: [3],
-        explanation: "9 is smaller than 13, so keep the values to its right.",
-      },
-      {
-        label: "Narrow the search",
-        cells: ["13", "15", "19"],
-        highlight: [1],
-        explanation: "15 is larger than 13, so keep the values to its left.",
-      },
-      {
-        label: "Find the target",
-        cells: ["13"],
-        highlight: [0],
-        explanation: "13 matches the target. Each comparison cut the remaining search space roughly in half.",
-      },
-    ],
+    kind: "illustration",
+    panels: [{ filled: 1, total: 2 }, { filled: 2, total: 4 }].map(({ filled, total }) => ({
+      caption: `${filled}/${total}`,
+      description: `${filled} of ${total} equal sections are shaded. The shading covers half the bar.`,
+      marks: [{
+        shape: "parts_bar",
+        color: "blue",
+        parts: total,
+        filled,
+        x: 10,
+        y: 31,
+        width: 80,
+        height: 38,
+        label: "",
+      }],
+    })),
   },
 };
 

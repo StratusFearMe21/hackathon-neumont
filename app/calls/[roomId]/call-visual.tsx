@@ -7,6 +7,7 @@ import {
   MAX_VISUAL_KEYPHRASES,
   MAX_VISUAL_KEYPHRASE_LENGTH,
   VISUAL_GENERATION_DEADLINE,
+  type CallVisualOption,
 } from "@/lib/call-visuals";
 import type { KeyphraseRequest, KeyphraseResult } from "./keyphrase-worker";
 import type { CallTranscriptLine } from "./use-shared-transcript";
@@ -14,7 +15,7 @@ import styles from "./call.module.css";
 
 const ConceptDiagram = dynamic(() => import("visuals/react").then((module) => module.ConceptDiagram), {
   ssr: false,
-  loading: () => <p role="status">Loading the shared visual…</p>,
+  loading: () => <p role="status">Loading visual…</p>,
 });
 const participantEvents = [RoomEvent.ParticipantAttributesChanged, RoomEvent.ParticipantNameChanged];
 const extractionError = "Could not extract keyphrases. You can add your own below.";
@@ -54,30 +55,41 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
   const { metadata } = useRoomInfo();
   const graph = useMemo(() => readVisual(metadata), [metadata]);
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const worker = useRef<Worker | null>(null);
   const extractionId = useRef(0);
-  const generation = useRef<AbortController | null>(null);
+  const pendingRequest = useRef<AbortController | null>(null);
   const [extracting, setExtracting] = useState(false);
-  const [generating, setGenerating] = useState(false);
+  const [pending, setPending] = useState<"generate" | "share">();
+  const [options, setOptions] = useState<CallVisualOption[]>([]);
+  const [previewIndex, setPreviewIndex] = useState(0);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [phrases, setPhrases] = useState<Phrase[]>([]);
   const [input, setInput] = useState("");
+  const preview = options[previewIndex];
+  const busy = Boolean(pending);
   const selected = phrases.filter((phrase) => phrase.selected);
   const atLimit = selected.length >= MAX_VISUAL_KEYPHRASES;
 
   useEffect(() => () => {
     worker.current?.terminate();
     worker.current = null;
-    generation.current?.abort();
+    pendingRequest.current?.abort();
   }, []);
 
+  useEffect(() => {
+    if (options.length) heading.current?.focus();
+  }, [options]);
+
   function openPicker() {
-    if (!connected || !dialog.current || dialog.current.open || generation.current) return;
+    if (!connected || !dialog.current || dialog.current.open || pendingRequest.current) return;
     const id = ++extractionId.current;
     const transcript = lines.slice(-40).map((line) => line.text).join("\n").slice(-8192);
     setPhrases([]);
     setInput("");
+    setOptions([]);
+    setPreviewIndex(0);
     setMessage("");
     setError("");
     setExtracting(Boolean(transcript));
@@ -157,31 +169,40 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
     setInput("");
   }
 
-  async function generateVisual() {
-    if (!selected.length || !connected || generation.current) return;
+  async function submitVisual(payload: { keywords: string[] } | Pick<CallVisualOption, "graph" | "selection">) {
+    if (!connected || pendingRequest.current) return;
+    const generating = "keywords" in payload;
     const controller = new AbortController();
-    generation.current = controller;
-    setGenerating(true);
+    pendingRequest.current = controller;
+    setPending(generating ? "generate" : "share");
     setError("");
 
     try {
       const response = await fetch(`/api/calls/${roomId}/visual`, {
-        method: "POST",
+        method: generating ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords: selected.map(({ text }) => text) }),
+        body: JSON.stringify(payload),
         signal: controller.signal,
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        setError(typeof result?.error === "string" ? result.error : "Could not create the visual. Try again.");
+        const fallback = generating ? "Could not create the visual options." : "Could not share the visual.";
+        setError(typeof result?.error === "string" ? result.error : `${fallback} Try again.`);
         return;
       }
-      dialog.current?.close();
+
+      if (generating) {
+        const result: { options: CallVisualOption[] } = await response.json();
+        setPreviewIndex(0);
+        setOptions(result.options);
+      } else {
+        dialog.current?.close();
+      }
     } catch {
       if (!controller.signal.aborted) setError("Could not reach the visual service. Try again.");
     } finally {
-      generation.current = null;
-      if (!controller.signal.aborted) setGenerating(false);
+      pendingRequest.current = null;
+      if (!controller.signal.aborted) setPending(undefined);
     }
   }
 
@@ -212,13 +233,49 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
         className={styles.visualDialog}
         ref={dialog}
         aria-labelledby="visual-dialog-title"
-        onCancel={(event) => { if (generation.current) event.preventDefault(); }}
+        onCancel={(event) => { if (pendingRequest.current) event.preventDefault(); }}
       >
         <div className={styles.visualDialogHeader}>
-          <h2 id="visual-dialog-title">Create a visual</h2>
-          <button type="button" onClick={() => dialog.current?.close()} disabled={generating}>Close</button>
+          <h2 id="visual-dialog-title" ref={heading} tabIndex={-1}>
+            {preview ? "Choose a visual" : "Create a visual"}
+          </h2>
+          <button type="button" onClick={() => dialog.current?.close()} disabled={busy}>Close</button>
         </div>
-        {extracting ? <p role="status">Extracting keyphrases from the call…</p> : (
+        {preview ? (
+          <>
+            <div className={styles.visualOptions} role="group" aria-label="Visual options">
+              {options.map(({ label, graph }, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={index === previewIndex}
+                  disabled={busy}
+                  onClick={() => setPreviewIndex(index)}
+                >
+                  <strong>{label}</strong>
+                  <span>{graph.title}</span>
+                </button>
+              ))}
+            </div>
+            <div className={styles.sharedGraph} role="region" aria-label={`${preview.label} preview`}>
+              <ConceptDiagram key={preview.label} graph={preview.graph} height="clamp(13rem, 43dvh, 24rem)" />
+            </div>
+            {error && <p role="alert">{error}</p>}
+            <div className={styles.previewActions}>
+              <button
+                type="button"
+                onClick={() => { setOptions([]); setError(""); }}
+                disabled={busy}
+              >Back to keyphrases</button>
+              <button
+                type="button"
+                className={styles.generateButton}
+                disabled={!connected || busy}
+                onClick={() => submitVisual({ graph: preview.graph, selection: preview.selection })}
+              >{pending === "share" ? "Sharing visual…" : "Share this visual"}</button>
+            </div>
+          </>
+        ) : extracting ? <p role="status">Extracting keyphrases from the call…</p> : (
           <>
             <p role="status">{message || "Select the keyphrases you want to include."}</p>
             {phrases.length > 0 && (
@@ -228,7 +285,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
                     type="button"
                     key={text}
                     aria-pressed={selected}
-                    disabled={generating || (!selected && atLimit)}
+                    disabled={busy || (!selected && atLimit)}
                     onClick={() => setPhrases((current) => current.map((phrase) =>
                       phrase.text === text ? { ...phrase, selected: !phrase.selected } : phrase
                     ))}
@@ -244,9 +301,9 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
                   value={input}
                   maxLength={MAX_VISUAL_KEYPHRASE_LENGTH}
                   onChange={(event) => setInput(event.target.value)}
-                  disabled={generating || atLimit}
+                  disabled={busy || atLimit}
                 />
-                <button type="submit" disabled={!input.trim() || generating || atLimit}>Add</button>
+                <button type="submit" disabled={!input.trim() || busy || atLimit}>Add</button>
               </div>
             </form>
             {atLimit && <p role="status">You can use up to {MAX_VISUAL_KEYPHRASES} keyphrases.</p>}
@@ -254,12 +311,12 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
             <button
               type="button"
               className={styles.generateButton}
-              disabled={!connected || !selected.length || generating}
-              onClick={generateVisual}
+              disabled={!connected || !selected.length || busy}
+              onClick={() => submitVisual({ keywords: selected.map(({ text }) => text) })}
             >
-              {generating ? "Creating visual…" : "Generate visual"}
+              {pending === "generate" ? "Creating options…" : "Generate visual"}
             </button>
-            {generating && <p className={styles.visualStatus} role="status">Creating and sharing your visual…</p>}
+            {pending === "generate" && <p className={styles.visualStatus} role="status">Creating three visual options…</p>}
           </>
         )}
       </dialog>

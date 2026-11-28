@@ -12,10 +12,10 @@ const MODEL_FILENAME = "keyphrase-extraction-distilbert-inspec.tflite";
 export { KNOWN_PHRASES, OOP_COURSE_TOPICS } from "./oop-course-topics.js";
 
 export interface DistilBertOptions {
-  /** Directory containing the Python export's model and JSON files. */
-  modelBaseUrl: string | URL;
-  /** Directory containing the WASM assets from the installed @litertjs/core. */
-  wasmBaseUrl: string | URL;
+  /** Directory containing the model and JSON files. Defaults to /keyphrases/model/. */
+  modelBaseUrl?: string | URL;
+  /** Directory containing the LiteRT.js WASM assets. Defaults to /keyphrases/wasm/. */
+  wasmBaseUrl?: string | URL;
   /** Defaults to the WASM CPU backend. */
   accelerator?: Accelerator;
 }
@@ -142,10 +142,10 @@ export class DistilBert {
   }
 
   static async load({
-    modelBaseUrl,
-    wasmBaseUrl,
+    modelBaseUrl = "/keyphrases/model/",
+    wasmBaseUrl = "/keyphrases/wasm/",
     accelerator = "wasm",
-  }: DistilBertOptions): Promise<DistilBert> {
+  }: DistilBertOptions = {}): Promise<DistilBert> {
     const base = directoryUrl(modelBaseUrl);
     const [tokenizerJson, tokenizerConfig, modelConfig] = await Promise.all([
       fetchJson(new URL("tokenizer.json", base)),
