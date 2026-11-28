@@ -68,6 +68,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
   const heading = useRef<HTMLHeadingElement>(null);
   const worker = useRef<Worker | null>(null);
   const extractionId = useRef(0);
+  const pendingExtraction = useRef<number | undefined>(undefined);
   const pendingRequest = useRef<AbortController | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [pending, setPending] = useState<"generate" | "share">();
@@ -92,10 +93,66 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
     if (options.length) heading.current?.focus();
   }, [options]);
 
+  function extractionFailed() {
+    if (pendingExtraction.current === undefined) return;
+    pendingExtraction.current = undefined;
+    setExtracting(false);
+    setMessage(extractionError);
+  }
+
+  function getWorker() {
+    if (worker.current) return worker.current;
+
+    // LiteRT loads its WASM bootstrap with importScripts in a classic worker.
+    const instance = new Worker(new URL("./keyphrase-worker.ts", import.meta.url));
+    function workerFailed() {
+      if (worker.current !== instance) return;
+      instance.terminate();
+      worker.current = null;
+      extractionFailed();
+    }
+
+    instance.onmessage = ({ data }: MessageEvent<KeyphraseResult>) => {
+      if (worker.current !== instance) return;
+      if ("error" in data) {
+        if (data.id === undefined || data.id === pendingExtraction.current) workerFailed();
+        return;
+      }
+      if (data.id !== pendingExtraction.current) return;
+      pendingExtraction.current = undefined;
+
+      const unique = new Map<string, string>();
+      for (const phrase of data.phrases) {
+        const text = normalize(phrase);
+        if (text && text.length <= MAX_VISUAL_KEYPHRASE_LENGTH && !unique.has(text.toLowerCase())) {
+          unique.set(text.toLowerCase(), text);
+        }
+      }
+      setPhrases([...unique.values()].map((text) => ({ text, selected: false })));
+      setExtracting(false);
+      setMessage(unique.size ? "" : "No keyphrases were found. You can add your own below.");
+    };
+    instance.onerror = workerFailed;
+    worker.current = instance;
+    return instance;
+  }
+
+  const prepareKeyphrases = useEffectEvent(() => {
+    try {
+      getWorker();
+    } catch (error) {
+      console.warn("Could not start the call keyphrase worker.", error);
+    }
+  });
+  useEffect(() => {
+    if (connected) prepareKeyphrases();
+  }, [connected]);
+
   function openPicker() {
     if (!connected || !dialog.current || dialog.current.open || pendingRequest.current) return;
     const id = ++extractionId.current;
     const transcript = lines.slice(-40).map((line) => line.text).join("\n").slice(-8192);
+    pendingExtraction.current = transcript ? id : undefined;
     setPhrases([]);
     setInput("");
     setOptions([]);
@@ -110,42 +167,8 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
       return;
     }
 
-    function extractionFailed() {
-      setExtracting(false);
-      setMessage(extractionError);
-    }
-
     try {
-      if (!worker.current) {
-        // LiteRT loads its WASM bootstrap with importScripts in a classic worker.
-        const instance = new Worker(new URL("./keyphrase-worker.ts", import.meta.url));
-        function workerFailed() {
-          instance.terminate();
-          worker.current = null;
-          extractionFailed();
-        }
-
-        instance.onmessage = ({ data }: MessageEvent<KeyphraseResult>) => {
-          if (data.id !== extractionId.current) return;
-          if ("error" in data) {
-            workerFailed();
-            return;
-          }
-          const unique = new Map<string, string>();
-          for (const phrase of data.phrases) {
-            const text = normalize(phrase);
-            if (text && text.length <= MAX_VISUAL_KEYPHRASE_LENGTH && !unique.has(text.toLowerCase())) {
-              unique.set(text.toLowerCase(), text);
-            }
-          }
-          setPhrases([...unique.values()].map((text) => ({ text, selected: false })));
-          setExtracting(false);
-          setMessage(unique.size ? "" : "No keyphrases were found. You can add your own below.");
-        };
-        instance.onerror = workerFailed;
-        worker.current = instance;
-      }
-      worker.current.postMessage({ id, transcript } satisfies KeyphraseRequest);
+      getWorker().postMessage({ id, transcript } satisfies KeyphraseRequest);
     } catch {
       extractionFailed();
     }

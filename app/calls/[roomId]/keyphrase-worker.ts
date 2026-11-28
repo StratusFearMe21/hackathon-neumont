@@ -1,13 +1,12 @@
 import { DistilBert, KNOWN_PHRASES } from "distilbert";
 
 export type KeyphraseRequest = { id: number; transcript: string };
-export type KeyphraseResult = { id: number; phrases: string[] } | { id: number; error: true };
+export type KeyphraseResult = { id: number; phrases: string[] } | { id?: number; error: true };
 
 const wasmBaseUrl = new URL("/keyphrases/wasm/", self.location.origin);
 const worker = self as typeof self & { Module?: { locateFile: (filename: string) => string } };
-let model: Promise<DistilBert> | undefined;
 
-function loadModel() {
+async function loadModel() {
   // Emscripten resolves relative paths from the worker entry script by default.
   worker.Module = { locateFile: (filename) => new URL(filename, wasmBaseUrl).href };
   return DistilBert.load({
@@ -19,9 +18,16 @@ function loadModel() {
   });
 }
 
-async function extract({ id, transcript }: KeyphraseRequest): Promise<KeyphraseResult> {
+const model = loadModel().catch((error) => {
+  console.warn("Could not initialize the call keyphrase model.", error);
+  self.postMessage({ error: true } satisfies KeyphraseResult);
+});
+
+async function extract({ id, transcript }: KeyphraseRequest): Promise<KeyphraseResult | undefined> {
+  const extractor = await model;
+  if (!extractor) return;
+
   try {
-    const extractor = await (model ??= loadModel());
     const words = transcript.trim().split(/\s+/).slice(-extractor.sequenceLength);
 
     // Keep the most recent words within the model's fixed WordPiece window.
@@ -45,5 +51,7 @@ async function extract({ id, transcript }: KeyphraseRequest): Promise<KeyphraseR
 }
 
 self.addEventListener("message", ({ data }: MessageEvent<KeyphraseRequest>) => {
-  void extract(data).then((result) => self.postMessage(result));
+  void extract(data).then((result) => {
+    if (result) self.postMessage(result);
+  });
 });
