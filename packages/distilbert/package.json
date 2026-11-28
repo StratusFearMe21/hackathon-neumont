@@ -1,0 +1,28 @@
+{
+  "name": "distilbert",
+  "version": "1.0.0",
+  "description": "Browser inference for the Inspec DistilBERT keyphrase model using LiteRT.js",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "export_litert.py"],
+  "scripts": {
+    "build": "tsc",
+    "example": "pnpm run build && node example/serve.mjs",
+    "prepack": "pnpm run build"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.2.0",
+    "@litertjs/core": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

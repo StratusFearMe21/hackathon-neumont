@@ -1,13 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 export function StartCallButton() {
-  const router = useRouter();
+  function startCall() {
+    // A new document is required for the call's cross-origin isolation headers.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/calls/${crypto.randomUUID()}`);
+  }
 
   return (
     <div>
-      <button type="button" onClick={() => router.push(`/calls/${crypto.randomUUID()}`)}>
+      <button type="button" onClick={startCall}>
         Start video call
       </button>
     </div>

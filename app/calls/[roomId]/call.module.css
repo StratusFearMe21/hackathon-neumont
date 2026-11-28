@@ -53,3 +53,35 @@
 .grid {
   height: clamp(16rem, 56vh, 34rem);
 }
+
+.transcript {
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: var(--lk-bg);
+  color: var(--lk-fg);
+}
+
+.transcript h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.transcriptStatus,
+.transcriptDraft {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+}
+
+.transcriptStatus {
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.transcriptViewport {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.transcriptViewport p {
+  margin: 0.4rem 0 0;
+}

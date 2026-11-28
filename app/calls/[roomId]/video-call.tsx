@@ -11,6 +11,7 @@ import {
   useTracks,
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
+import { CallTranscript } from "./call-transcript";
 import styles from "./call.module.css";
 
 type ConnectionDetails = { serverUrl: string; token: string };
@@ -98,6 +99,7 @@ function CallMedia({ onDeviceError }: { onDeviceError: () => void }) {
         controls={{ screenShare: false, chat: false, settings: false }}
         onDeviceError={onDeviceError}
       />
+      <CallTranscript />
     </>
   );
 }

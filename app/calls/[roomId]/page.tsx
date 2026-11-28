@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth/server";
@@ -19,7 +18,7 @@ export default function CallPage({ params }: PageProps<"/calls/[roomId]">) {
     <main className={styles.panel}>
       <header className={styles.header}>
         <h1>Video call</h1>
-        <Link href="/account" prefetch={false}>Back to account</Link>
+        <a href="/account">Back to account</a>
       </header>
       <Suspense fallback={<p>Loading call…</p>}>
         <CallContent params={params} />

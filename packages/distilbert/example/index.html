@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Keyword extraction</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "distilbert": "/modules/distilbert.js",
+          "@litertjs/core": "/modules/litert.js",
+          "@litertjs/wasm-utils": "/modules/wasm-utils.js",
+          "@huggingface/tokenizers": "/modules/tokenizers.mjs"
+        }
+      }
+    </script>
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="intro">
+        <h1>Keyword extraction</h1>
+        <p>Find the key phrases in a paragraph. DistilBERT runs in your browser.</p>
+      </header>
+
+      <div class="workspace">
+        <form id="extract-form">
+          <div class="form-heading">
+            <label for="paragraph">Paragraph</label>
+            <button id="sample" class="sample" type="button">Try a sample</button>
+          </div>
+          <textarea id="paragraph" rows="8" placeholder="Paste or type a paragraph…" required></textarea>
+          <div class="form-actions">
+            <button id="extract" class="extract" type="submit">Extract keywords <span aria-hidden="true">→</span></button>
+            <p id="status" role="status">First run loads a 266 MB model.</p>
+          </div>
+        </form>
+
+        <section class="results" aria-labelledby="results-heading">
+          <h2 id="results-heading">Keyphrases</h2>
+          <p id="empty">Extracted keyphrases will appear here.</p>
+          <ul id="keyphrases" hidden></ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
