@@ -1,15 +1,6 @@
-@import "tailwindcss";
-
 :root {
   --background: #ffffff;
   --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,7 +11,84 @@
 }
 
 body {
+  display: grid;
+  min-height: 100dvh;
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+.account-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  margin: auto;
+  padding: 3rem 1.5rem;
+}
+
+.account-panel h1 {
+  margin: 0 0 1.5rem;
+  font-size: 1.875rem;
+  font-weight: 600;
+}
+
+.account-panel h2,
+.account-panel p {
+  margin: 0;
+}
+
+.account-panel label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.account-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.account-panel input,
+.account-panel button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.account-panel button {
+  cursor: pointer;
+}
+
+.account-panel button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.account-panel button[type="submit"] {
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.account-panel .account-link {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+a.account-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+}
+
+.account-panel time {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.875rem;
 }

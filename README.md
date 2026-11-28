@@ -1,5 +1,36 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Neon
+
+Run `npx neon@latest deploy` from the linked project to pull `DATABASE_URL` and
+`NEON_AUTH_BASE_URL` into your local environment file. Add
+`NEON_AUTH_COOKIE_SECRET` to the same file using the output of
+`openssl rand -base64 32`. Keep these values server-side.
+
+Use the home page to create an account or sign in. The protected `/account`
+page verifies your Neon Auth session and displays the time returned by Postgres.
+
+## Video calls
+
+Open your LiveKit Cloud project and copy its WebSocket URL from Project Settings.
+Generate a project API key and secret, then add these server-side variables to
+the existing, gitignored `.env.local` file.
+
+```dotenv
+LIVEKIT_URL=wss://your-project.livekit.cloud
+LIVEKIT_API_KEY=your-project-api-key
+LIVEKIT_API_SECRET=your-project-api-secret
+```
+
+Start the app, sign in, and select **Start video call** on `/account`. Copy
+the invite link and send it to another user. Anyone with the link and a Neon
+Auth session can join. Camera and microphone start off so each participant can
+enable them after joining.
+
+For Vercel, also set the three LiveKit variables alongside the required Neon
+variables in the project environment and add the deployed HTTPS app origin to
+Neon Auth's trusted domains before testing the call on two devices.
+
 ## Getting Started
 
 First, run the development server:
