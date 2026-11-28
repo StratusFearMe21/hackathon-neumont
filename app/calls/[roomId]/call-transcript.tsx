@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocalParticipant } from "@livekit/components-react";
 import type { SttWorkerHost, TranscriptEvent, TranscriptLine } from "@moonshine-ai/moonshine-wasm";
 import type { CallTranscriptLine } from "./use-shared-transcript";
@@ -9,9 +9,11 @@ const MODEL_ID = "local-microphone";
 export function CallTranscript({
   lines,
   onLineCompleted,
+  onDraftChanged,
 }: {
   lines: CallTranscriptLine[];
   onLineCompleted: (text: string) => void;
+  onDraftChanged: (text: string) => void;
 }) {
   const { isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
   const track = isMicrophoneEnabled ? microphoneTrack?.audioTrack?.mediaStreamTrack : undefined;
@@ -20,6 +22,10 @@ export function CallTranscript({
   const [draft, setDraft] = useState<{ streamId: string; line: TranscriptLine }>();
   const viewport = useRef<HTMLDivElement>(null);
   const followTranscript = useRef(true);
+
+  useLayoutEffect(() => {
+    onDraftChanged(draft?.line.text ?? "");
+  }, [draft, onDraftChanged]);
 
   useEffect(() => {
     let disposed = false;

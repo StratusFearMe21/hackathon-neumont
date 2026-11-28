@@ -4,9 +4,10 @@ import { useState, type SubmitEvent } from "react";
 import { isAuthApiError } from "@neon/auth/next";
 import { authClient } from "@/lib/auth/client";
 import { isCallId } from "@/lib/calls";
+import { isMagicLinkId, magicLinkPath } from "@/lib/magic-links";
 
-export function AuthForm() {
-  const [creatingAccount, setCreatingAccount] = useState(false);
+export function AuthForm({ startWithSignUp = false }: { startWithSignUp?: boolean }) {
+  const [creatingAccount, setCreatingAccount] = useState(startWithSignUp);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -17,8 +18,15 @@ export function AuthForm() {
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get("email") ?? "").trim();
     const password = String(fields.get("password") ?? "");
-    const callId = new URLSearchParams(window.location.search).get("call");
-    const destination = callId && isCallId(callId) ? `/calls/${callId}` : "/dashboard";
+    const params = new URLSearchParams(window.location.search);
+    const callId = params.get("call");
+    const magicLinkId = params.get("magicLink");
+    let destination = "/dashboard";
+    if (callId && isCallId(callId)) {
+      destination = `/calls/${callId}`;
+    } else if (magicLinkId && isMagicLinkId(magicLinkId)) {
+      destination = magicLinkPath(magicLinkId);
+    }
     setPending(true);
     setError("");
     setNotice("");

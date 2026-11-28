@@ -8,6 +8,7 @@ import type { Editor, TLRecord } from "tldraw";
 import type { DiagramGraph } from "visuals/react";
 import * as Y from "yjs";
 import { connectLiveKitDocument } from "./livekit-document";
+import type { WhiteboardViewport } from "./whiteboard-canvas";
 import styles from "./call.module.css";
 
 const WhiteboardCanvas = dynamic(() => import("./whiteboard-canvas"), {
@@ -18,6 +19,7 @@ const WhiteboardCanvas = dynamic(() => import("./whiteboard-canvas"), {
 type SharedWhiteboard = {
   room: Room;
   records: Y.Map<TLRecord | null>;
+  viewports: Y.Map<WhiteboardViewport>;
   visible: boolean;
   hasOpened: boolean;
   setVisible: (visible: boolean) => void;
@@ -36,13 +38,14 @@ type PendingDiagram = {
 function connectWhiteboard(room: Room, onChange: (whiteboard: SharedWhiteboard) => void) {
   const doc = new Y.Doc();
   const records = doc.getMap<TLRecord | null>("records");
+  const viewports = doc.getMap<WhiteboardViewport>("viewports");
   const settings = doc.getMap<boolean>("settings");
   let hasOpened = false;
 
   function publishState() {
     const visible = settings.get("visible") === true;
     hasOpened ||= visible;
-    onChange({ room, records, visible, hasOpened, setVisible: (next) => settings.set("visible", next) });
+    onChange({ room, records, viewports, visible, hasOpened, setVisible: (next) => settings.set("visible", next) });
   }
 
   settings.observe(publishState);
@@ -140,7 +143,9 @@ export function CallWhiteboard({ ref }: { ref: Ref<CallWhiteboardHandle> }) {
         {board?.visible ? "Hide whiteboard for everyone" : "Show whiteboard for everyone"}
       </button>
       <div id={boardId} ref={canvas} className={styles.whiteboardCanvas} hidden={!board?.visible}>
-        {board?.hasOpened && <WhiteboardCanvas records={board.records} onEditorChange={setEditor} />}
+        {board?.hasOpened && (
+          <WhiteboardCanvas records={board.records} viewports={board.viewports} onEditorChange={setEditor} />
+        )}
       </div>
     </section>
   );

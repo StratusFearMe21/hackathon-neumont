@@ -17,11 +17,17 @@ role. Every account starts as a student. Admins make users faculty from
 `/dashboard/admin`, and faculty make students coaches from the **Choose
 coaches** section of `/dashboard/faculty`.
 
-Create the `user_roles` table on each Neon branch before using roles:
+Run the dashboard migrations on each Neon branch:
 
 ```bash
 pnpm db:migrate
 ```
+
+Coaches can view, add, and remove their registrations under **Class codes** in their dashboard.
+Coaches and faculty can create a magic link for a class code, assignment name, and section from their dashboards.
+By default, opening a magic link prompts the caller for their name and then rings live coaches registered for that class who have the site open.
+Set the server-side variable `MAGIC_LINK_REQUIRE_ACCOUNT=true` to require callers to create an account or sign in before ringing a coach. Set it to `false` or leave it unset to use the name prompt.
+The first coach to accept joins the caller in a private video call. Coaches can select **Live** again when they are ready for another call.
 
 Admins use the Neon Auth admin role and are set by hand. Sign up the account,
 then set its role to `admin` under **Auth → Users** in the Neon Console, or run

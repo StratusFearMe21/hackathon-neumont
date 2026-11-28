@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { auth } from "@/lib/auth/server";
-import { isCallId } from "@/lib/calls";
+import { getCallParticipant } from "@/lib/call-participant";
+import { getAssignmentRequestId, isCallId } from "@/lib/calls";
 import { VideoCall } from "./video-call";
 import styles from "./call.module.css";
 import "@livekit/components-styles";
@@ -17,10 +17,6 @@ export const metadata = {
 export default function CallPage({ params }: PageProps<"/calls/[roomId]">) {
   return (
     <main className={styles.panel}>
-      <header className={styles.header}>
-        <h1>Video call</h1>
-        <a href="/account">Back to account</a>
-      </header>
       <Suspense fallback={<p>Loading call…</p>}>
         <CallContent params={params} />
       </Suspense>
@@ -35,13 +31,24 @@ async function CallContent({ params }: Pick<PageProps<"/calls/[roomId]">, "param
   }
 
   await connection();
-  const { data: session, error } = await auth.getSession();
-  if (error) {
-    return <p role="alert">Could not verify your session. Reload to try again.</p>;
-  }
-  if (!session?.user) {
+  const access = await getCallParticipant(roomId);
+  if (access.status === "signed-out") {
     redirect(`/?call=${roomId}`);
   }
+  if (access.status === "forbidden") {
+    return <p role="alert">This call is only available to the caller and the coach who accepted it.</p>;
+  }
+  if (access.status !== "allowed") {
+    return <p role="alert">Could not verify access to the call. Reload to try again.</p>;
+  }
 
-  return <VideoCall roomId={roomId} />;
+  return (
+    <>
+      <header className={styles.header}>
+        <h1>Video call</h1>
+        {!access.guest && <a href="/account">Back to account</a>}
+      </header>
+      <VideoCall roomId={roomId} autoJoin={Boolean(getAssignmentRequestId(roomId))} />
+    </>
+  );
 }

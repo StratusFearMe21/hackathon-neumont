@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ControlBar,
   GridLayout,
@@ -20,29 +20,45 @@ import styles from "./call.module.css";
 
 type ConnectionDetails = { serverUrl: string; token: string };
 
-export function VideoCall({ roomId }: { roomId: string }) {
+async function requestConnection(roomId: string, signal?: AbortSignal): Promise<ConnectionDetails | { error: string }> {
+  try {
+    const response = await fetch(`/api/calls/${roomId}/token`, { method: "POST", signal });
+    const data: ConnectionDetails | { error: string } = await response.json();
+    if (response.ok && "token" in data) return data;
+    return { error: "error" in data ? data.error : "Could not join the call." };
+  } catch {
+    return { error: "Could not reach the call service. Try again." };
+  }
+}
+
+export function VideoCall({ roomId, autoJoin }: { roomId: string; autoJoin: boolean }) {
   const [connection, setConnection] = useState<ConnectionDetails>();
-  const [joining, setJoining] = useState(false);
+  const [joining, setJoining] = useState(autoJoin);
   const [error, setError] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
 
-  async function joinCall() {
+  function joinCall(signal?: AbortSignal) {
+    void requestConnection(roomId, signal).then((data) => {
+      if (signal?.aborted) return;
+      if ("error" in data) setError(data.error);
+      else setConnection(data);
+      setJoining(false);
+    });
+  }
+
+  function joinFromButton() {
     setError("");
     setJoining(true);
-    try {
-      const response = await fetch(`/api/calls/${roomId}/token`, { method: "POST" });
-      const data: ConnectionDetails | { error: string } = await response.json();
-      if (response.ok && "token" in data) {
-        setConnection(data);
-      } else {
-        setError("error" in data ? data.error : "Could not join the call.");
-      }
-    } catch {
-      setError("Could not reach the call service. Try again.");
-    } finally {
-      setJoining(false);
-    }
+    joinCall();
   }
+
+  const joinAutomatically = useEffectEvent(joinCall);
+  useEffect(() => {
+    if (!autoJoin) return;
+    const controller = new AbortController();
+    joinAutomatically(controller.signal);
+    return () => controller.abort();
+  }, [autoJoin, roomId]);
 
   async function copyInvite() {
     try {
@@ -57,11 +73,11 @@ export function VideoCall({ roomId }: { roomId: string }) {
     <>
       <div className={styles.actions}>
         {!connection && (
-          <button type="button" onClick={joinCall} disabled={joining}>
+          <button type="button" onClick={joinFromButton} disabled={joining}>
             {joining ? "Joining…" : "Join call"}
           </button>
         )}
-        <button type="button" onClick={copyInvite}>Copy invite link</button>
+        {!autoJoin && <button type="button" onClick={copyInvite}>Copy invite link</button>}
         {copyStatus && <span role="status">{copyStatus}</span>}
       </div>
       {error && <p role="alert">{error}</p>}
@@ -92,7 +108,7 @@ export function VideoCall({ roomId }: { roomId: string }) {
 
 function CallMedia({ roomId, onDeviceError }: { roomId: string; onDeviceError: () => void }) {
   const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }]);
-  const { lines, completeLine } = useSharedTranscript();
+  const { lines, completeLine, updateDraft, collectTranscripts } = useSharedTranscript();
   const whiteboard = useRef<CallWhiteboardHandle>(null);
 
   return (
@@ -108,8 +124,8 @@ function CallMedia({ roomId, onDeviceError }: { roomId: string; onDeviceError: (
       />
       <CallWhiteboard ref={whiteboard} />
       <CallIde />
-      <CallVisual roomId={roomId} lines={lines} whiteboard={whiteboard} />
-      <CallTranscript lines={lines} onLineCompleted={completeLine} />
+      <CallVisual roomId={roomId} collectTranscripts={collectTranscripts} whiteboard={whiteboard} />
+      <CallTranscript lines={lines} onLineCompleted={completeLine} onDraftChanged={updateDraft} />
     </>
   );
 }

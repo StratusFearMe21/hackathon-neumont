@@ -1,5 +1,5 @@
 import { AccessToken, TrackSource } from "livekit-server-sdk";
-import { auth } from "@/lib/auth/server";
+import { getCallParticipant } from "@/lib/call-participant";
 import { isCallId } from "@/lib/calls";
 
 export async function POST(
@@ -11,14 +11,15 @@ export async function POST(
     return Response.json({ error: "Invalid call link." }, { status: 400 });
   }
 
-  const { data: session, error } = await auth.getSession({
-    query: { disableCookieCache: "true" },
-  });
-  if (error) {
-    return Response.json({ error: "Could not verify your session." }, { status: 503 });
-  }
-  if (!session?.user) {
+  const access = await getCallParticipant(roomId, true);
+  if (access.status === "signed-out") {
     return Response.json({ error: "Sign in to join the call." }, { status: 401 });
+  }
+  if (access.status === "forbidden") {
+    return Response.json({ error: "This call is only available to the caller and the coach who accepted it." }, { status: 403 });
+  }
+  if (access.status !== "allowed") {
+    return Response.json({ error: "Could not verify access to the call." }, { status: 503 });
   }
 
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
@@ -27,8 +28,8 @@ export async function POST(
   }
 
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
-    identity: session.user.id,
-    name: session.user.name,
+    identity: access.participant.id,
+    name: access.participant.name,
     ttl: "5m",
   });
   token.addGrant({

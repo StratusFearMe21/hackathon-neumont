@@ -191,6 +191,7 @@ a.subtle {
 }
 
 .form select,
+.form input[type="text"],
 .form textarea {
   padding: 0.5rem 0.75rem;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
@@ -198,6 +199,38 @@ a.subtle {
   background: var(--background);
   color: inherit;
   font: inherit;
+}
+
+.classCodeInput {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.classCodeInput input {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.classCode {
+  overflow-wrap: anywhere;
+}
+
+.magicLinkFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+}
+
+.magicLinkFields input {
+  min-width: 0;
+}
+
+.magicLinkActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
 
 .button,

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getProgramMetrics } from "@/lib/dashboard/data";
 import { requireDashboardUser } from "@/lib/dashboard/session";
+import { MagicLinkForm } from "../magic-link-form";
 import { ManageRoles } from "../manage-roles";
 import { StatusBadge } from "../status-badge";
 import styles from "../dashboard.module.css";
@@ -27,6 +28,7 @@ async function FacultyContent() {
 
   return (
     <div className={styles.stack}>
+      <MagicLinkForm />
       <p className={styles.subtle}>Last 30 days</p>
       <dl className={styles.tiles}>
         <StatTile label="Sessions" value={metrics.totalSessions.toString()} />

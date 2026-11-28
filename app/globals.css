@@ -49,6 +49,35 @@ body {
   gap: 1rem;
 }
 
+.assignment-details {
+  overflow-wrap: anywhere;
+}
+
+.incoming-coach-call {
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.75rem;
+  background: var(--background);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.incoming-coach-call::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.incoming-coach-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.incoming-coach-call-actions button:first-child {
+  background: var(--foreground);
+  color: var(--background);
+}
+
 .account-panel input,
 .account-panel button {
   padding: 0.5rem 0.75rem;

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { enableCoachRingtone, saveCoachCallPreference, useCoachCallPreference } from "@/app/coach-call-preferences";
+import { sendCallCommand } from "@/lib/assignment-calls";
 import type { CoachStatus, QueueEntry } from "@/lib/dashboard/types";
 import { StatusBadge } from "../status-badge";
 import styles from "../dashboard.module.css";
@@ -19,20 +20,39 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 export function CoachControls({
+  coachId,
   coachName,
-  initialStatus,
   queue,
 }: {
+  coachId: string;
   coachName: string;
-  initialStatus: CoachStatus;
   queue: QueueEntry[];
 }) {
-  const router = useRouter();
-  const [status, setStatus] = useState(initialStatus);
+  const preference = useCoachCallPreference();
+  const status = preference?.coachId === coachId ? preference.status : "offline";
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  function openRoom() {
-    setStatus("busy");
-    router.push(`/calls/${crypto.randomUUID()}`);
+  async function changeStatus(next: CoachStatus) {
+    if (next === "live") enableCoachRingtone();
+    setSaving(true);
+    setError("");
+    try {
+      await sendCallCommand("/api/coach-calls", { action: "status", coachId, status: next });
+      saveCoachCallPreference(coachId, next);
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not update your coach status.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function openRoom() {
+    if (await changeStatus("busy")) {
+      window.location.assign(new URL(`/calls/${crypto.randomUUID()}`, window.location.origin).href);
+    }
   }
 
   return (
@@ -42,7 +62,7 @@ export function CoachControls({
           <h3>{coachName}</h3>
           <StatusBadge status={status} />
         </div>
-        <fieldset className={styles.segmented}>
+        <fieldset className={styles.segmented} disabled={saving}>
           <legend>Status</legend>
           {statuses.map((option) => (
             <label key={option.value}>
@@ -51,14 +71,15 @@ export function CoachControls({
                 name="status"
                 value={option.value}
                 checked={status === option.value}
-                onChange={() => setStatus(option.value)}
+                onChange={() => void changeStatus(option.value)}
               />
               {option.label}
             </label>
           ))}
         </fieldset>
+        {error && <p role="alert">{error}</p>}
         <div>
-          <button type="button" className={styles.primaryButton} onClick={openRoom}>
+          <button type="button" className={styles.primaryButton} onClick={() => void openRoom()} disabled={saving}>
             Open room
           </button>
         </div>
@@ -83,8 +104,8 @@ export function CoachControls({
                 <button
                   type="button"
                   className={styles.button}
-                  onClick={openRoom}
-                  disabled={status === "offline"}
+                  onClick={() => void openRoom()}
+                  disabled={status === "offline" || saving}
                 >
                   Start session
                 </button>

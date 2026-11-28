@@ -1,6 +1,6 @@
 import { ParticipantInfo_State, RoomServiceClient, ServerError } from "livekit-server-sdk";
 import { generateDiagramData } from "visuals";
-import { auth } from "@/lib/auth/server";
+import { getCallParticipant } from "@/lib/call-participant";
 import {
   MAX_VISUAL_KEYPHRASES,
   MAX_VISUAL_KEYPHRASE_LENGTH,
@@ -22,14 +22,13 @@ async function getCallContext(roomId: string) {
     return Response.json({ error: "Invalid call link." }, { status: 400 });
   }
 
-  const { data: session, error } = await auth.getSession({
-    query: { disableCookieCache: "true" },
-  });
-  if (error) {
-    return Response.json({ error: "Could not verify your session." }, { status: 503 });
-  }
-  if (!session?.user) {
+  const access = await getCallParticipant(roomId, true);
+  if (access.status === "signed-out") {
     return Response.json({ error: "Sign in to use call visuals." }, { status: 401 });
+  }
+  if (access.status === "forbidden") return joinCallResponse();
+  if (access.status !== "allowed") {
+    return Response.json({ error: "Could not verify access to the call." }, { status: 503 });
   }
 
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
@@ -40,7 +39,7 @@ async function getCallContext(roomId: string) {
   return {
     rooms: new RoomServiceClient(LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET),
     room: `call-${roomId}`,
-    identity: session.user.id,
+    identity: access.participant.id,
   };
 }
 

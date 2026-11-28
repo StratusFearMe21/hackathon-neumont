@@ -10,7 +10,7 @@ import {
   type CallVisualOption,
 } from "@/lib/call-visuals";
 import type { KeyphraseRequest, KeyphraseResult } from "./keyphrase-worker";
-import type { CallTranscriptLine } from "./use-shared-transcript";
+import type { TranscriptSnapshots } from "./use-shared-transcript";
 import type { CallWhiteboardHandle } from "./call-whiteboard";
 import styles from "./call.module.css";
 
@@ -38,9 +38,9 @@ function GenerationNotice({ deadline, name }: { deadline: number; name: string }
   return expired ? null : <p className={styles.visualStatus} role="status">{name} is creating a visual…</p>;
 }
 
-export function CallVisual({ roomId, lines, whiteboard }: {
+export function CallVisual({ roomId, collectTranscripts, whiteboard }: {
   roomId: string;
-  lines: CallTranscriptLine[];
+  collectTranscripts: () => Promise<TranscriptSnapshots>;
   whiteboard: RefObject<CallWhiteboardHandle | null>;
 }) {
   const connected = useConnectionState() === ConnectionState.Connected;
@@ -51,7 +51,8 @@ export function CallVisual({ roomId, lines, whiteboard }: {
   const extractionId = useRef(0);
   const pendingExtraction = useRef<number | undefined>(undefined);
   const pendingRequest = useRef<AbortController | null>(null);
-  const [extracting, setExtracting] = useState(false);
+  const [extracting, setExtracting] = useState<"collect" | "extract">();
+  const [missingParticipants, setMissingParticipants] = useState(0);
   const [pending, setPending] = useState<"generate" | "share">();
   const [options, setOptions] = useState<CallVisualOption[]>([]);
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -65,6 +66,7 @@ export function CallVisual({ roomId, lines, whiteboard }: {
   const atLimit = selected.length >= MAX_VISUAL_KEYPHRASES;
 
   useEffect(() => () => {
+    pendingExtraction.current = undefined;
     worker.current?.terminate();
     worker.current = null;
     pendingRequest.current?.abort();
@@ -77,7 +79,7 @@ export function CallVisual({ roomId, lines, whiteboard }: {
   function extractionFailed() {
     if (pendingExtraction.current === undefined) return;
     pendingExtraction.current = undefined;
-    setExtracting(false);
+    setExtracting(undefined);
     setMessage(extractionError);
   }
 
@@ -110,7 +112,7 @@ export function CallVisual({ roomId, lines, whiteboard }: {
         }
       }
       setPhrases([...unique.values()].map((text) => ({ text, selected: false })));
-      setExtracting(false);
+      setExtracting(undefined);
       setMessage(unique.size ? "" : "No keyphrases were found. You can add your own below.");
     };
     instance.onerror = workerFailed;
@@ -129,29 +131,38 @@ export function CallVisual({ roomId, lines, whiteboard }: {
     if (connected) prepareKeyphrases();
   }, [connected]);
 
-  function openPicker() {
+  async function openPicker() {
     if (!connected || !dialog.current || dialog.current.open || pendingRequest.current) return;
     const id = ++extractionId.current;
-    const transcript = lines.slice(-40).map((line) => line.text).join("\n").slice(-8192);
-    pendingExtraction.current = transcript ? id : undefined;
+    pendingExtraction.current = id;
     setPhrases([]);
     setInput("");
     setOptions([]);
     setPreviewIndex(0);
     setMessage("");
     setError("");
-    setExtracting(Boolean(transcript));
+    setMissingParticipants(0);
+    setExtracting("collect");
     dialog.current.showModal();
 
-    if (!transcript) {
-      setMessage("The call has no transcript yet. You can add your own keyphrases below.");
-      return;
-    }
-
     try {
-      getWorker().postMessage({ id, transcript } satisfies KeyphraseRequest);
+      const { transcripts, missingParticipants } = await collectTranscripts();
+      if (pendingExtraction.current !== id || !dialog.current?.open) return;
+      setMissingParticipants(missingParticipants);
+
+      if (!transcripts.length) {
+        pendingExtraction.current = undefined;
+        setExtracting(undefined);
+        setMessage(missingParticipants
+          ? "No transcript was available. You can add your own keyphrases below."
+          : "The call has no transcript yet. You can add your own keyphrases below.");
+        return;
+      }
+
+      setExtracting("extract");
+      getWorker().postMessage({ id, transcripts } satisfies KeyphraseRequest);
     } catch {
-      extractionFailed();
+      if (pendingExtraction.current === id) extractionFailed();
     }
   }
 
@@ -163,7 +174,7 @@ export function CallVisual({ roomId, lines, whiteboard }: {
       const target = event.target;
       if (target instanceof HTMLElement &&
         (target.isContentEditable || target.closest("input, textarea, select, [role='textbox'], [data-tldraw]"))) return;
-      openFromShortcut();
+      void openFromShortcut();
     }
 
     window.addEventListener("keydown", onKeyDown);
@@ -252,6 +263,7 @@ export function CallVisual({ roomId, lines, whiteboard }: {
         ref={dialog}
         aria-labelledby="visual-dialog-title"
         onCancel={(event) => { if (pendingRequest.current) event.preventDefault(); }}
+        onClose={() => { if (!dialog.current?.open) pendingExtraction.current = undefined; }}
       >
         <div className={styles.visualDialogHeader}>
           <h2 id="visual-dialog-title" ref={heading} tabIndex={-1}>
@@ -298,9 +310,12 @@ export function CallVisual({ roomId, lines, whiteboard }: {
               >{pending === "share" ? "Sharing visual…" : "Share this visual"}</button>
             </div>
           </>
-        ) : extracting ? <p role="status">Extracting keyphrases from the call…</p> : (
+        ) : extracting ? (
+          <p role="status">{extracting === "collect" ? "Collecting transcripts from the call…" : "Extracting keyphrases from the call…"}</p>
+        ) : (
           <>
             <p role="status">{message || "Select the keyphrases you want to include."}</p>
+            {missingParticipants > 0 && <p role="status">Some participants’ latest transcripts were unavailable.</p>}
             {phrases.length > 0 && (
               <div className={styles.phraseList} role="group" aria-label="Keyphrases">
                 {phrases.map(({ text, selected }) => (

@@ -1,6 +1,6 @@
 import { DistilBert, KNOWN_PHRASES } from "distilbert";
 
-export type KeyphraseRequest = { id: number; transcript: string };
+export type KeyphraseRequest = { id: number; transcripts: string[] };
 export type KeyphraseResult = { id: number; phrases: string[] } | { id?: number; error: true };
 
 const wasmBaseUrl = new URL("/keyphrases/wasm/", self.location.origin);
@@ -23,27 +23,37 @@ const model = loadModel().catch((error) => {
   self.postMessage({ error: true } satisfies KeyphraseResult);
 });
 
-async function extract({ id, transcript }: KeyphraseRequest): Promise<KeyphraseResult | undefined> {
+let latestExtractionId: number;
+
+async function extract({ id, transcripts }: KeyphraseRequest): Promise<KeyphraseResult | undefined> {
   const extractor = await model;
   if (!extractor) return;
 
   try {
-    const words = transcript.trim().split(/\s+/).slice(-extractor.sequenceLength);
+    const phrases = new Set<string>();
+    for (const transcript of transcripts) {
+      const words = transcript.split(/\s+/);
 
-    // Keep the most recent words within the model's fixed WordPiece window.
-    let start = 0;
-    let end = words.length - 1;
-    while (start < end) {
-      const midpoint = Math.floor((start + end) / 2);
-      const input = extractor.tokenize(words.slice(midpoint).join(" "));
-      if (input.attentionMask.at(-1) === 0) end = midpoint;
-      else start = midpoint + 1;
+      // Process each speaker's snapshot in fixed WordPiece windows, most recent first.
+      for (let end = words.length; end > 0;) {
+        if (id !== latestExtractionId) return;
+        let start = Math.max(0, end - extractor.sequenceLength);
+        let upper = end - 1;
+        while (start < upper) {
+          const midpoint = Math.floor((start + upper) / 2);
+          const input = extractor.tokenize(words.slice(midpoint, end).join(" "));
+          if (input.attentionMask.at(-1) === 0) upper = midpoint;
+          else start = midpoint + 1;
+        }
+
+        const results = await extractor.extractKeyphrases(words.slice(start, end).join(" "), {
+          knownPhrases: KNOWN_PHRASES,
+        });
+        for (const phrase of results) phrases.add(phrase);
+        end = start;
+      }
     }
-
-    const phrases = await extractor.extractKeyphrases(words.slice(start).join(" "), {
-      knownPhrases: KNOWN_PHRASES,
-    });
-    return { id, phrases };
+    return { id, phrases: [...phrases] };
   } catch (error) {
     console.warn("Could not extract call keyphrases.", error);
     return { id, error: true };
@@ -51,7 +61,8 @@ async function extract({ id, transcript }: KeyphraseRequest): Promise<KeyphraseR
 }
 
 self.addEventListener("message", ({ data }: MessageEvent<KeyphraseRequest>) => {
+  latestExtractionId = data.id;
   void extract(data).then((result) => {
-    if (result) self.postMessage(result);
+    if (result && data.id === latestExtractionId) self.postMessage(result);
   });
 });
