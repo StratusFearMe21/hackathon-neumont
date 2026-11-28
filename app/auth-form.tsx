@@ -18,7 +18,7 @@ export function AuthForm() {
     const email = String(fields.get("email") ?? "").trim();
     const password = String(fields.get("password") ?? "");
     const callId = new URLSearchParams(window.location.search).get("call");
-    const destination = callId && isCallId(callId) ? `/calls/${callId}` : "/account";
+    const destination = callId && isCallId(callId) ? `/calls/${callId}` : "/dashboard";
     setPending(true);
     setError("");
     setNotice("");

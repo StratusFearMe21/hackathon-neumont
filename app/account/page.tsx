@@ -34,7 +34,7 @@ async function Account() {
         Signed in as <strong>{session.user.email}</strong>
       </p>
       <PostgresStatus />
-      <Link href="/dashboard">Open dashboards</Link>
+      <Link href="/dashboard">Open your dashboard</Link>
       <StartCallButton />
       <SignOutButton />
     </div>

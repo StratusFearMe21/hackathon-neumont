@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getProgramMetrics } from "@/lib/dashboard/data";
-import { getDashboardUser } from "@/lib/dashboard/session";
+import { requireDashboardUser } from "@/lib/dashboard/session";
+import { ManageRoles } from "../manage-roles";
 import { StatusBadge } from "../status-badge";
 import styles from "../dashboard.module.css";
 
@@ -16,7 +17,7 @@ export default function FacultyDashboard() {
 }
 
 async function FacultyContent() {
-  const user = await getDashboardUser();
+  const user = await requireDashboardUser("faculty");
   if (!user) {
     return <p role="alert">Unable to verify your session. Try reloading the page.</p>;
   }
@@ -122,6 +123,12 @@ async function FacultyContent() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-labelledby="manage-coaches-heading" className={styles.card}>
+        <h2 id="manage-coaches-heading">Choose coaches</h2>
+        <p className={styles.subtle}>Make a student a coach so they can go live and take the queue.</p>
+        <ManageRoles actor="faculty" />
       </section>
     </div>
   );

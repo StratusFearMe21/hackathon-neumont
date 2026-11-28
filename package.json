@@ -6,7 +6,8 @@
     "dev": "pnpm --filter distilbert --filter visuals run build && next dev",
     "build": "pnpm --filter distilbert --filter visuals run build && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
   },
   "dependencies": {
     "@livekit/components-react": "^2.9.26",

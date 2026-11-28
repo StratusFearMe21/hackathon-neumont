@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { DashboardNav } from "./dashboard-nav";
 import styles from "./dashboard.module.css";
 
 export const metadata = {
@@ -13,7 +12,6 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         <Link href="/dashboard" className={styles.brand}>
           Coaching
         </Link>
-        <DashboardNav />
         <Link href="/account" prefetch={false} className={styles.subtle}>
           Account
         </Link>

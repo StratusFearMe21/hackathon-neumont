@@ -1,4 +1,4 @@
-export type Role = "student" | "coach" | "faculty";
+export type Role = "student" | "coach" | "faculty" | "admin";
 
 export type CoachStatus = "live" | "busy" | "offline";
 

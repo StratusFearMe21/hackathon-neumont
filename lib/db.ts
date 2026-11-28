@@ -3,7 +3,7 @@ import { Pool } from "pg";
 
 let pool: Pool | undefined;
 
-export async function readPostgresTime() {
+export function getPool() {
   if (!pool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
@@ -20,8 +20,11 @@ export async function readPostgresTime() {
     });
     pool.on("error", (error) => console.error("Idle Postgres connection error", error));
   }
+  return pool;
+}
 
-  const { rows } = await pool.query<{ database_time: Date }>(
+export async function readPostgresTime() {
+  const { rows } = await getPool().query<{ database_time: Date }>(
     "SELECT CURRENT_TIMESTAMP AS database_time",
   );
   return rows[0].database_time.toISOString();

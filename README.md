@@ -10,6 +10,27 @@ Run `npx neon@latest deploy` from the linked project to pull `DATABASE_URL` and
 Use the home page to create an account or sign in. The protected `/account`
 page verifies your Neon Auth session and displays the time returned by Postgres.
 
+## Roles and dashboards
+
+Signing in opens `/dashboard`, which sends each user to the dashboard for their
+role. Every account starts as a student. Admins make users faculty from
+`/dashboard/admin`, and faculty make students coaches from the **Choose
+coaches** section of `/dashboard/faculty`.
+
+Create the `user_roles` table on each Neon branch before using roles:
+
+```bash
+pnpm db:migrate
+```
+
+Admins use the Neon Auth admin role and are set by hand. Sign up the account,
+then set its role to `admin` under **Auth → Users** in the Neon Console, or run
+this SQL on the branch:
+
+```sql
+UPDATE neon_auth."user" SET role = 'admin' WHERE email = 'you@example.com';
+```
+
 ## Video calls
 
 Open your LiveKit Cloud project and copy its WebSocket URL from Project Settings.

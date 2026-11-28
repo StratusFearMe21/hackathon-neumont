@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getCoach, getCoaches, getQueue, getTranscripts } from "@/lib/dashboard/data";
-import { getDashboardUser } from "@/lib/dashboard/session";
+import { requireDashboardUser } from "@/lib/dashboard/session";
 import { TranscriptCard } from "../transcript-card";
 import { CoachControls } from "./coach-controls";
 import styles from "../dashboard.module.css";
@@ -21,7 +21,7 @@ export default function CoachDashboard() {
 }
 
 async function CoachContent() {
-  const user = await getDashboardUser();
+  const user = await requireDashboardUser("coach");
   if (!user) {
     return <p role="alert">Unable to verify your session. Try reloading the page.</p>;
   }
