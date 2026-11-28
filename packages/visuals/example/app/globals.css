@@ -122,29 +122,11 @@ body {
   color: #a02e46;
 }
 
-.diagram .status {
-  margin: 0 0 6px;
-  color: var(--accent);
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
-
-.diagram figcaption {
-  color: var(--ink);
-  font-size: 1.25rem;
-}
-
-.diagram .react-flow {
+.diagram .visuals-canvas {
+  height: var(--canvas-height);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #f8f9ff;
-}
-
-.diagram .react-flow__node-default {
-  border-color: #b7b8e6;
-  border-radius: 10px;
-  color: var(--ink);
-  box-shadow: 0 4px 12px rgb(38 34 90 / 9%);
 }
 
 @media (max-width: 760px) {

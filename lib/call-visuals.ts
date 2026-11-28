@@ -7,5 +7,4 @@ export const MAX_VISUAL_KEYPHRASE_LENGTH = 160;
 export type CallVisualOption = {
   label: string;
   graph: DiagramGraph;
-  selection: { expiresAt: number; signature: string };
 };

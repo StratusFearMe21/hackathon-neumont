@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ControlBar,
   GridLayout,
@@ -14,6 +14,7 @@ import { Track } from "livekit-client";
 import { CallIde } from "./call-ide";
 import { CallTranscript } from "./call-transcript";
 import { CallVisual } from "./call-visual";
+import { CallWhiteboard, type CallWhiteboardHandle } from "./call-whiteboard";
 import { useSharedTranscript } from "./use-shared-transcript";
 import styles from "./call.module.css";
 
@@ -92,6 +93,7 @@ export function VideoCall({ roomId }: { roomId: string }) {
 function CallMedia({ roomId, onDeviceError }: { roomId: string; onDeviceError: () => void }) {
   const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }]);
   const { lines, completeLine } = useSharedTranscript();
+  const whiteboard = useRef<CallWhiteboardHandle>(null);
 
   return (
     <>
@@ -104,8 +106,9 @@ function CallMedia({ roomId, onDeviceError }: { roomId: string; onDeviceError: (
         controls={{ screenShare: false, chat: false, settings: false }}
         onDeviceError={onDeviceError}
       />
+      <CallWhiteboard ref={whiteboard} />
       <CallIde />
-      <CallVisual roomId={roomId} lines={lines} />
+      <CallVisual roomId={roomId} lines={lines} whiteboard={whiteboard} />
       <CallTranscript lines={lines} onLineCompleted={completeLine} />
     </>
   );

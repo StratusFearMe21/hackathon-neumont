@@ -1,38 +1,30 @@
 # Visuals
 
-`visuals` turns keywords into an interactive teaching aid using `qwen-3.8-27b` on Cerebras. Qwen chooses an illustration made of shapes and short labels, a worked example with highlighted snapshots, a side-by-side comparison, or a concept map. Illustrations use size, color, and placement to show the idea. Worked examples keep supporting explanations in expandable notes. React Flow provides pan and zoom.
+`visuals` generates teaching diagrams with `qwen-3.8-27b` on Cerebras and draws them as editable tldraw shapes. It supports illustrations, worked examples, comparisons, and concept maps with connected arrows.
 
 ## Run the example
 
-From the workspace root, run `pnpm --filter visuals example` and open `http://127.0.0.1:4174`. Edit the keywords in the example and select **Generate diagram**. The example reads `CEREBRAS_API_KEY` from the workspace `.env.local` or the server environment.
+From the workspace root, run `pnpm --filter visuals example` and open `http://127.0.0.1:4174`. The whiteboard opens with an example diagram. Use **Generate diagram** to add another diagram alongside existing content. The example reads `CEREBRAS_API_KEY` from the workspace `.env.local` or the server environment.
 
-## Use from a React server component
+## Draw on an existing whiteboard
 
-Add `"visuals": "workspace:*"` to the consuming workspace package, install the workspace dependencies, and run `pnpm --filter visuals build`. Set `CEREBRAS_API_KEY` in the server environment and import `visuals/style.css` once in your app.
+Install `visuals` and its `tldraw` peer in the consuming app. Generate a serializable `DiagramGraph` with `generateDiagramData(keywords, options?)` on the server. Set `CEREBRAS_API_KEY` in the server environment. The options accept `apiKey`, `signal`, and `format`.
 
-```tsx
-import { generateDiagram } from "visuals";
-import "visuals/style.css";
-
-export default async function Lesson() {
-  return generateDiagram(["binary search", "sorted arrays", "time complexity"]);
-}
-```
-
-`generateDiagram(keywords, options?)` resolves to a React element. The options accept `height` (480 px by default), `signal` for cancellation, and `apiKey` to override the server environment variable.
-
-## Render data in the browser
-
-Call `generateDiagramData(keywords, options?)` from a server action or route when the keywords can change in the browser. Pass the resulting `DiagramGraph` to the client and render it with the same stylesheet loaded.
+Pass the `Editor` from the whiteboard's `onMount` callback or `useEditor()` to the browser-side `drawDiagram` function. Call it once when the user shares the diagram. A shared editor propagates the new shapes through its existing document sync.
 
 ```tsx
 "use client";
 
-import { ConceptDiagram, type DiagramGraph } from "visuals/react";
+import type { Editor } from "tldraw";
+import { drawDiagram, type DiagramGraph } from "visuals/react";
 
-export function LessonDiagram({ graph }: { graph: DiagramGraph }) {
-  return <ConceptDiagram graph={graph} height={520} />;
+export function ShareDiagram({ editor, graph }: { editor: Editor; graph: DiagramGraph }) {
+  return <button onClick={() => drawDiagram(editor, graph)}>Add to whiteboard</button>;
 }
 ```
 
-Both generation functions trim keywords, discard blank entries, and deduplicate exact matches. They reject empty input, provider errors, and invalid diagram responses.
+`drawDiagram` returns the inserted shape ID. The diagram is grouped for moving and undoing as a unit. Pass `{ position: { x, y } }` to set its top-left corner in page coordinates. The editor starts from the current viewport and places the diagram beside existing work if it would overlap. Use the returned ID with `editor.getShapePageBounds` if you want to focus the local camera on the new diagram.
+
+## Render a standalone preview
+
+Import `visuals/style.css` in the host app and render `<ConceptDiagram graph={graph} />` from `visuals/react`. On the server, `generateDiagram(keywords, options?)` generates the graph and returns this preview as a React element. The preview accepts `height` and `licenseKey`.

@@ -8,8 +8,8 @@ export type { DiagramGraph, TeachingVisual } from "./graph.js";
 /** Generate a teaching diagram and return a React element ready to render. */
 export async function generateDiagram(
   keywords: readonly string[],
-  options?: GenerateDiagramOptions & Pick<ConceptDiagramProps, "height">,
+  options?: GenerateDiagramOptions & Pick<ConceptDiagramProps, "height" | "licenseKey">,
 ): Promise<ReactElement> {
   const graph = await generateDiagramData(keywords, options);
-  return <ConceptDiagram graph={graph} height={options?.height} />;
+  return <ConceptDiagram graph={graph} height={options?.height} licenseKey={options?.licenseKey} />;
 }

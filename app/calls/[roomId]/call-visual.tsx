@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
-import { useConnectionState, useRemoteParticipants, useRoomInfo } from "@livekit/components-react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useConnectionState, useRemoteParticipants } from "@livekit/components-react";
 import { ConnectionState, RoomEvent } from "livekit-client";
 import dynamic from "next/dynamic";
 import type { DiagramGraph } from "visuals/react";
@@ -11,7 +11,7 @@ import {
 } from "@/lib/call-visuals";
 import type { KeyphraseRequest, KeyphraseResult } from "./keyphrase-worker";
 import type { CallTranscriptLine } from "./use-shared-transcript";
-import { useSharedVisualViewport } from "./use-shared-visual-viewport";
+import type { CallWhiteboardHandle } from "./call-whiteboard";
 import styles from "./call.module.css";
 
 const ConceptDiagram = dynamic(() => import("visuals/react").then((module) => module.ConceptDiagram), {
@@ -27,27 +27,6 @@ function normalize(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
 
-function readVisual(metadata?: string): { graph: DiagramGraph; id?: string; graphKey: string } | undefined {
-  if (!metadata) return;
-  try {
-    const { visual, visualId } = JSON.parse(metadata);
-    if (typeof visual?.title === "string" && Array.isArray(visual.nodes) && Array.isArray(visual.edges)) {
-      const id = typeof visualId === "string" && visualId ? visualId : undefined;
-      return { graph: visual, id, graphKey: id ?? JSON.stringify(visual) };
-    }
-  } catch {
-    // Rooms may have metadata from another LiveKit integration.
-  }
-}
-
-function SharedVisual({ graph, id, graphKey }: NonNullable<ReturnType<typeof readVisual>>) {
-  const viewportProps = useSharedVisualViewport(id, graphKey);
-
-  return <div className={styles.sharedGraph}>
-    <ConceptDiagram graph={graph} height="clamp(18rem, 52vh, 30rem)" {...viewportProps} />
-  </div>;
-}
-
 function GenerationNotice({ deadline, name }: { deadline: number; name: string }) {
   const [expired, setExpired] = useState(() => deadline <= Date.now());
 
@@ -59,11 +38,13 @@ function GenerationNotice({ deadline, name }: { deadline: number; name: string }
   return expired ? null : <p className={styles.visualStatus} role="status">{name} is creating a visual…</p>;
 }
 
-export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTranscriptLine[] }) {
+export function CallVisual({ roomId, lines, whiteboard }: {
+  roomId: string;
+  lines: CallTranscriptLine[];
+  whiteboard: RefObject<CallWhiteboardHandle | null>;
+}) {
   const connected = useConnectionState() === ConnectionState.Connected;
   const participants = useRemoteParticipants({ updateOnlyOn: participantEvents });
-  const { metadata } = useRoomInfo();
-  const sharedVisual = useMemo(() => readVisual(metadata), [metadata]);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const worker = useRef<Worker | null>(null);
@@ -181,7 +162,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
         event.altKey || event.ctrlKey || event.metaKey || event.key.toLowerCase() !== "v") return;
       const target = event.target;
       if (target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']"))) return;
+        (target.isContentEditable || target.closest("input, textarea, select, [role='textbox'], [data-tldraw]"))) return;
       openFromShortcut();
     }
 
@@ -202,7 +183,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
     setInput("");
   }
 
-  async function submitVisual(payload: { keywords: string[] } | Pick<CallVisualOption, "graph" | "selection">) {
+  async function submitVisual(payload: { keywords: string[] } | { graph: DiagramGraph }) {
     if (!connected || pendingRequest.current) return;
     const generating = "keywords" in payload;
     const controller = new AbortController();
@@ -211,28 +192,36 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
     setError("");
 
     try {
+      if ("graph" in payload) {
+        if (!whiteboard.current) throw new Error("The shared whiteboard is still connecting. Try again.");
+        const canvas = await whiteboard.current.shareDiagram(payload.graph, controller.signal);
+        if (!controller.signal.aborted) {
+          dialog.current?.close();
+          canvas.scrollIntoView({ block: "nearest" });
+        }
+        return;
+      }
+
       const response = await fetch(`/api/calls/${roomId}/visual`, {
-        method: generating ? "POST" : "PUT",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
         signal: controller.signal,
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        const fallback = generating ? "Could not create the visual options." : "Could not share the visual.";
-        setError(typeof result?.error === "string" ? result.error : `${fallback} Try again.`);
+        setError(typeof result?.error === "string" ? result.error : "Could not create the visual options. Try again.");
         return;
       }
 
-      if (generating) {
-        const result: { options: CallVisualOption[] } = await response.json();
-        setPreviewIndex(0);
-        setOptions(result.options);
-      } else {
-        dialog.current?.close();
+      const result: { options: CallVisualOption[] } = await response.json();
+      setPreviewIndex(0);
+      setOptions(result.options);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const fallback = generating ? "Could not reach the visual service. Try again." : "Could not share the visual. Try again.";
+        setError(!generating && error instanceof Error ? error.message : fallback);
       }
-    } catch {
-      if (!controller.signal.aborted) setError("Could not reach the visual service. Try again.");
     } finally {
       pendingRequest.current = null;
       if (!controller.signal.aborted) setPending(undefined);
@@ -258,8 +247,6 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
           name={participant.name || "A participant"}
         />;
       })}
-      {sharedVisual && <SharedVisual key={sharedVisual.graphKey} {...sharedVisual} />}
-
       <dialog
         className={styles.visualDialog}
         ref={dialog}
@@ -288,8 +275,13 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
                 </button>
               ))}
             </div>
-            <div className={styles.sharedGraph} role="region" aria-label={`${preview.label} preview`}>
-              <ConceptDiagram key={preview.label} graph={preview.graph} height="clamp(13rem, 43dvh, 24rem)" />
+            <div className={styles.visualPreview} role="region" aria-label={`${preview.label} preview`}>
+              <ConceptDiagram
+                key={preview.label}
+                graph={preview.graph}
+                height="clamp(13rem, 43dvh, 24rem)"
+                licenseKey={process.env.NEXT_PUBLIC_TLDRAW_LICENSE_KEY}
+              />
             </div>
             {error && <p role="alert">{error}</p>}
             <div className={styles.previewActions}>
@@ -302,7 +294,7 @@ export function CallVisual({ roomId, lines }: { roomId: string; lines: CallTrans
                 type="button"
                 className={styles.generateButton}
                 disabled={!connected || busy}
-                onClick={() => submitVisual({ graph: preview.graph, selection: preview.selection })}
+                onClick={() => submitVisual({ graph: preview.graph })}
               >{pending === "share" ? "Sharing visual…" : "Share this visual"}</button>
             </div>
           </>

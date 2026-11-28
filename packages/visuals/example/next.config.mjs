@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
 const workspaceEnv = new URL("../../../.env.local", import.meta.url);
@@ -11,6 +12,7 @@ if (!process.env.CEREBRAS_API_KEY && existsSync(workspaceEnv)) {
 const config = {
   agentRules: false,
   devIndicators: false,
+  turbopack: { root: fileURLToPath(new URL("../../..", import.meta.url)) },
 };
 
 export default config;

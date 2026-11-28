@@ -52,14 +52,25 @@ For Vercel, also set the three LiveKit variables alongside the required Neon
 variables in the project environment and add the deployed HTTPS app origin to
 Neon Auth's trusted domains before testing the call on two devices.
 
+### Shared whiteboard
+
+In a call, select **Show whiteboard for everyone** to open the shared tldraw
+canvas. Edits and visibility sync over LiveKit, including for people who join
+while the call is in progress. Hiding the whiteboard keeps its contents for the
+rest of the call. The board resets once everyone leaves.
+
+For production, set `NEXT_PUBLIC_TLDRAW_LICENSE_KEY` before building the app.
+See the [tldraw license documentation](https://tldraw.dev/community/license).
+
 ### Shared call visuals
 
 Participants share completed transcript lines with everyone connected to the call.
 Press **V** or select **Create visual** to extract keyphrases from the recent
 conversation in your browser. Select the suggested phrases to include or add your
 own, then select **Generate visual**. Preview the concept map, illustration, and
-worked example. Select **Share this visual** to send your pick to everyone in the
-room, including participants who join after it is shared.
+worked example. Select **Share this visual** to open the shared whiteboard and
+add your pick as editable shapes. Participants who join while the call is in
+progress can see it on the board.
 
 Set `CEREBRAS_API_KEY` in the server environment. For local development, export
 the DistilBERT model to the default directory used by the app:

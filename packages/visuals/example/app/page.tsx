@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ConceptDiagram, type DiagramGraph } from "visuals/react";
+import { useCallback, useState, type FormEvent } from "react";
+import { Tldraw, type Editor } from "tldraw";
+import { drawDiagram, type DiagramGraph } from "visuals/react";
 
 const EXAMPLE_KEYWORDS = "equivalent fractions\none half\ntwo quarters";
 const EXAMPLE_DIAGRAM: DiagramGraph = {
@@ -43,16 +44,27 @@ const EXAMPLE_DIAGRAM: DiagramGraph = {
   },
 };
 
+function showDiagram(editor: Editor, graph: DiagramGraph) {
+  const id = drawDiagram(editor, graph);
+  const bounds = editor.getShapePageBounds(id);
+  if (bounds) editor.zoomToBounds(bounds, { targetZoom: 1, inset: 96 });
+}
+
 export default function Page() {
   const [keywords, setKeywords] = useState(EXAMPLE_KEYWORDS);
-  const [graph, setGraph] = useState(EXAMPLE_DIAGRAM);
+  const [editor, setEditor] = useState<Editor>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const topics = keywords.split(/[,\n]/).map((keyword) => keyword.trim()).filter(Boolean);
 
+  const mountWhiteboard = useCallback((instance: Editor) => {
+    if (!instance.getCurrentPageShapeIds().size) showDiagram(instance, EXAMPLE_DIAGRAM);
+    setEditor(instance);
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || topics.length === 0) return;
+    if (!editor || pending || topics.length === 0) return;
 
     setPending(true);
     setError("");
@@ -66,7 +78,7 @@ export default function Page() {
       if ("error" in result) {
         setError(result.error);
       } else if (response.ok) {
-        setGraph(result.graph);
+        showDiagram(editor, result.graph);
       } else {
         setError("Couldn’t generate a diagram. Try again.");
       }
@@ -97,18 +109,17 @@ export default function Page() {
             spellCheck={false}
             autoComplete="off"
           />
-          <button type="submit" disabled={pending || topics.length === 0}>
+          <button type="submit" disabled={!editor || pending || topics.length === 0}>
             {pending ? "Generating diagram…" : "Generate diagram"}
             {!pending && <span aria-hidden="true">→</span>}
           </button>
           {error && <p className="error" role="alert">{error}</p>}
         </form>
 
-        <section className="panel diagram" aria-label="Teaching diagram">
-          <p className="status" role="status">
-            {pending ? "Updating diagram…" : graph === EXAMPLE_DIAGRAM ? "Example diagram" : "Generated diagram"}
-          </p>
-          <ConceptDiagram graph={graph} height="var(--canvas-height)" />
+        <section className="panel diagram" aria-label="Teaching whiteboard">
+          <div className="visuals-canvas">
+            <Tldraw onMount={mountWhiteboard} />
+          </div>
         </section>
       </div>
     </main>
